@@ -48,7 +48,7 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "DhsT9WPp.js",
+    "file": "DeX6jUKT.js",
     "name": "entry",
     "src": "../node_modules/nuxt/dist/app/entry.js",
     "isEntry": true,
@@ -60,14 +60,14 @@ const client_manifest = {
       "../node_modules/nuxt/dist/app/components/error-500.vue"
     ],
     "css": [
-      "entry.BFCG0U67.css"
+      "entry.CwABd-Fr.css"
     ],
     "assets": [
       "logo.Cxl5AuRB.png"
     ]
   },
-  "entry.BFCG0U67.css": {
-    "file": "entry.BFCG0U67.css",
+  "entry.CwABd-Fr.css": {
+    "file": "entry.CwABd-Fr.css",
     "resourceType": "style",
     "prefetch": true,
     "preload": true
@@ -88,42 +88,26 @@ const client_manifest = {
     "src": "../node_modules/workbox-window/build/workbox-window.prod.es5.mjs",
     "isDynamicEntry": true
   },
-  "_-jDgHdzb.js": {
+  "_BCh_mGqB.js": {
     "resourceType": "script",
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "-jDgHdzb.js",
-    "name": "Button.vue",
+    "file": "BCh_mGqB.js",
+    "name": "useSearch",
     "imports": [
-      "_Mnt-0NZm.js",
-      "../node_modules/nuxt/dist/app/entry.js"
-    ]
-  },
-  "_B5ZNt-Pg.js": {
-    "resourceType": "script",
-    "module": true,
-    "prefetch": true,
-    "preload": true,
-    "file": "B5ZNt-Pg.js",
-    "name": "MailThread",
-    "imports": [
-      "../node_modules/nuxt/dist/app/entry.js",
-      "_vD1fJcf7.js",
-      "_Mnt-0NZm.js",
       "_tDva55SM.js",
-      "_DIBY7BzG.js",
-      "_BrUPhhej.js"
-    ],
-    "css": [
-      "MailThread.DocBDgXO.css"
+      "../node_modules/nuxt/dist/app/entry.js",
+      "_IR38491P.js"
     ]
   },
-  "MailThread.DocBDgXO.css": {
-    "file": "MailThread.DocBDgXO.css",
-    "resourceType": "style",
+  "_Bk382tBs.js": {
+    "resourceType": "script",
+    "module": true,
     "prefetch": true,
-    "preload": true
+    "preload": true,
+    "file": "Bk382tBs.js",
+    "name": "utils"
   },
   "_BrUPhhej.js": {
     "resourceType": "script",
@@ -136,6 +120,44 @@ const client_manifest = {
       "_tDva55SM.js"
     ]
   },
+  "_Bvnk1ecd.js": {
+    "resourceType": "script",
+    "module": true,
+    "prefetch": true,
+    "preload": true,
+    "file": "Bvnk1ecd.js",
+    "name": "index",
+    "imports": [
+      "_tDva55SM.js",
+      "../node_modules/nuxt/dist/app/entry.js",
+      "_Bk382tBs.js"
+    ]
+  },
+  "_ClO4mwuE.js": {
+    "resourceType": "script",
+    "module": true,
+    "prefetch": true,
+    "preload": true,
+    "file": "ClO4mwuE.js",
+    "name": "MailThread",
+    "imports": [
+      "../node_modules/nuxt/dist/app/entry.js",
+      "_IR38491P.js",
+      "_Bvnk1ecd.js",
+      "_Bk382tBs.js",
+      "_tDva55SM.js",
+      "_BrUPhhej.js"
+    ],
+    "css": [
+      "MailThread.DocBDgXO.css"
+    ]
+  },
+  "MailThread.DocBDgXO.css": {
+    "file": "MailThread.DocBDgXO.css",
+    "resourceType": "style",
+    "prefetch": true,
+    "preload": true
+  },
   "_Cy_qxAyl.js": {
     "resourceType": "script",
     "module": true,
@@ -144,6 +166,20 @@ const client_manifest = {
     "file": "Cy_qxAyl.js",
     "name": "x",
     "imports": [
+      "_tDva55SM.js"
+    ]
+  },
+  "_DB67G-Jw.js": {
+    "resourceType": "script",
+    "module": true,
+    "prefetch": true,
+    "preload": true,
+    "file": "DB67G-Jw.js",
+    "name": "MailListItem",
+    "imports": [
+      "../node_modules/nuxt/dist/app/entry.js",
+      "_ClO4mwuE.js",
+      "_IR38491P.js",
       "_tDva55SM.js"
     ]
   },
@@ -158,28 +194,16 @@ const client_manifest = {
       "_tDva55SM.js"
     ]
   },
-  "_DIBY7BzG.js": {
+  "_DVN7oPk_.js": {
     "resourceType": "script",
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "DIBY7BzG.js",
-    "name": "shield-check",
+    "file": "DVN7oPk_.js",
+    "name": "Input.vue",
     "imports": [
-      "_tDva55SM.js"
-    ]
-  },
-  "_Df8jG6bN.js": {
-    "resourceType": "script",
-    "module": true,
-    "prefetch": true,
-    "preload": true,
-    "file": "Df8jG6bN.js",
-    "name": "useSearch",
-    "imports": [
-      "_tDva55SM.js",
       "../node_modules/nuxt/dist/app/entry.js",
-      "_vD1fJcf7.js"
+      "_Bk382tBs.js"
     ]
   },
   "_Dkj4YfWc.js": {
@@ -193,38 +217,39 @@ const client_manifest = {
       "_tDva55SM.js"
     ]
   },
+  "_Fd6xa3rg.js": {
+    "resourceType": "script",
+    "module": true,
+    "prefetch": true,
+    "preload": true,
+    "file": "Fd6xa3rg.js",
+    "name": "Button.vue",
+    "imports": [
+      "_Bvnk1ecd.js",
+      "../node_modules/nuxt/dist/app/entry.js",
+      "_Bk382tBs.js"
+    ]
+  },
+  "_IR38491P.js": {
+    "resourceType": "script",
+    "module": true,
+    "prefetch": true,
+    "preload": true,
+    "file": "IR38491P.js",
+    "name": "composer",
+    "imports": [
+      "_tDva55SM.js",
+      "_Bvnk1ecd.js",
+      "../node_modules/nuxt/dist/app/entry.js",
+      "_Bk382tBs.js"
+    ]
+  },
   "_MailThread.DocBDgXO.css": {
     "resourceType": "style",
     "prefetch": true,
     "preload": true,
     "file": "MailThread.DocBDgXO.css",
     "src": "_MailThread.DocBDgXO.css"
-  },
-  "_Mnt-0NZm.js": {
-    "resourceType": "script",
-    "module": true,
-    "prefetch": true,
-    "preload": true,
-    "file": "Mnt-0NZm.js",
-    "name": "index",
-    "imports": [
-      "_tDva55SM.js",
-      "../node_modules/nuxt/dist/app/entry.js"
-    ]
-  },
-  "_rZ2XcWy3.js": {
-    "resourceType": "script",
-    "module": true,
-    "prefetch": true,
-    "preload": true,
-    "file": "rZ2XcWy3.js",
-    "name": "MailListItem",
-    "imports": [
-      "../node_modules/nuxt/dist/app/entry.js",
-      "_B5ZNt-Pg.js",
-      "_vD1fJcf7.js",
-      "_tDva55SM.js"
-    ]
   },
   "_tDva55SM.js": {
     "resourceType": "script",
@@ -234,19 +259,6 @@ const client_manifest = {
     "file": "tDva55SM.js",
     "name": "createLucideIcon",
     "imports": [
-      "../node_modules/nuxt/dist/app/entry.js"
-    ]
-  },
-  "_vD1fJcf7.js": {
-    "resourceType": "script",
-    "module": true,
-    "prefetch": true,
-    "preload": true,
-    "file": "vD1fJcf7.js",
-    "name": "composer",
-    "imports": [
-      "_tDva55SM.js",
-      "_Mnt-0NZm.js",
       "../node_modules/nuxt/dist/app/entry.js"
     ]
   },
@@ -262,19 +274,21 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "p50MptYi.js",
+    "file": "DjIbKhSA.js",
     "name": "sidebarLayout",
     "src": "layouts/sidebarLayout.vue",
     "isDynamicEntry": true,
     "imports": [
       "../node_modules/nuxt/dist/app/entry.js",
-      "_Mnt-0NZm.js",
-      "_vD1fJcf7.js",
+      "_Bk382tBs.js",
+      "_Bvnk1ecd.js",
+      "_IR38491P.js",
       "_Cy_qxAyl.js",
       "_tDva55SM.js",
       "_BrUPhhej.js",
-      "_-jDgHdzb.js",
-      "_Df8jG6bN.js",
+      "_Fd6xa3rg.js",
+      "_DVN7oPk_.js",
+      "_BCh_mGqB.js",
       "_DDT8TSFy.js"
     ]
   },
@@ -309,22 +323,23 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "B62iZMn3.js",
+    "file": "Cs4HLHed.js",
     "name": "login",
     "src": "pages/login.vue",
     "isDynamicEntry": true,
     "imports": [
       "../node_modules/nuxt/dist/app/entry.js",
-      "_BrUPhhej.js",
+      "_DVN7oPk_.js",
       "_tDva55SM.js",
-      "_DIBY7BzG.js"
+      "_BrUPhhej.js",
+      "_Bk382tBs.js"
     ],
     "css": [
-      "login.BeRU3YPS.css"
+      "login.B4XCGaAp.css"
     ]
   },
-  "login.BeRU3YPS.css": {
-    "file": "login.BeRU3YPS.css",
+  "login.B4XCGaAp.css": {
+    "file": "login.B4XCGaAp.css",
     "resourceType": "style",
     "prefetch": true,
     "preload": true
@@ -334,20 +349,20 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "DQW_ZJ6r.js",
+    "file": "glfeqlNf.js",
     "name": "_mailbox_",
     "src": "pages/mail/[mailbox].vue",
     "isDynamicEntry": true,
     "imports": [
       "../node_modules/nuxt/dist/app/entry.js",
-      "_B5ZNt-Pg.js",
-      "_rZ2XcWy3.js",
+      "_ClO4mwuE.js",
+      "_DB67G-Jw.js",
       "_tDva55SM.js",
-      "_vD1fJcf7.js",
+      "_IR38491P.js",
       "_BrUPhhej.js",
       "_Cy_qxAyl.js",
-      "_Mnt-0NZm.js",
-      "_DIBY7BzG.js"
+      "_Bvnk1ecd.js",
+      "_Bk382tBs.js"
     ]
   },
   "pages/mail/[mailbox]/[id].vue": {
@@ -355,17 +370,17 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "C77xKjNA.js",
+    "file": "B85Q5OOt.js",
     "name": "_id_",
     "src": "pages/mail/[mailbox]/[id].vue",
     "isDynamicEntry": true,
     "imports": [
-      "_B5ZNt-Pg.js",
+      "_ClO4mwuE.js",
       "../node_modules/nuxt/dist/app/entry.js",
-      "_vD1fJcf7.js",
-      "_Mnt-0NZm.js",
+      "_IR38491P.js",
+      "_Bvnk1ecd.js",
       "_tDva55SM.js",
-      "_DIBY7BzG.js",
+      "_Bk382tBs.js",
       "_BrUPhhej.js"
     ]
   },
@@ -374,19 +389,19 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "B6TOFAuV.js",
+    "file": "DJQ-Nos6.js",
     "name": "search",
     "src": "pages/mail/search.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_B5ZNt-Pg.js",
-      "_rZ2XcWy3.js",
-      "_vD1fJcf7.js",
+      "_ClO4mwuE.js",
+      "_DB67G-Jw.js",
+      "_IR38491P.js",
       "../node_modules/nuxt/dist/app/entry.js",
-      "_Df8jG6bN.js",
-      "_Mnt-0NZm.js",
+      "_BCh_mGqB.js",
+      "_Bvnk1ecd.js",
       "_tDva55SM.js",
-      "_DIBY7BzG.js",
+      "_Bk382tBs.js",
       "_BrUPhhej.js"
     ]
   },
@@ -395,14 +410,15 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "CMN5uVBQ.js",
+    "file": "BPWJ9p0L.js",
     "name": "profile",
     "src": "pages/profile.vue",
     "isDynamicEntry": true,
     "imports": [
       "../node_modules/nuxt/dist/app/entry.js",
-      "_-jDgHdzb.js",
-      "_Mnt-0NZm.js",
+      "_Fd6xa3rg.js",
+      "_Bvnk1ecd.js",
+      "_Bk382tBs.js",
       "_DDT8TSFy.js",
       "_tDva55SM.js",
       "_Dkj4YfWc.js"
@@ -413,7 +429,7 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "DRDJvk0c.js",
+    "file": "1Tp5zjwU.js",
     "name": "settings",
     "src": "pages/settings.vue",
     "isDynamicEntry": true,

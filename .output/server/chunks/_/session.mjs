@@ -1,4 +1,4 @@
-import { e as setCookie, u as useRuntimeConfig, h as getCookie, i as deleteCookie, c as createError, m as useStorage } from '../nitro/nitro.mjs';
+import { u as useRuntimeConfig, h as getCookie, i as deleteCookie, c as createError, e as setCookie, m as useStorage } from '../nitro/nitro.mjs';
 import { createHmac } from 'node:crypto';
 
 const COOKIE_NAME = "nm_session";
@@ -164,5 +164,5 @@ function buildUploadUrl(session) {
   return session.uploadUrl.replace("{accountId}", session.accountId);
 }
 
-export { JmapError as J, buildDownloadUrl as a, buildUploadUrl as b, clearSessionCookie as c, discoverJmapSession as d, extractJmapError as e, refreshSessionTokens as f, getSession as g, decodeSession as h, invalidateJmapSession as i, jmapErrorToStatus as j, requireSession as r, setSessionCookie as s };
+export { JmapError as J, buildDownloadUrl as a, buildUploadUrl as b, clearSessionCookie as c, discoverJmapSession as d, refreshSessionTokens as e, extractJmapError as f, getSession as g, decodeSession as h, invalidateJmapSession as i, jmapErrorToStatus as j, requireSession as r, setSessionCookie as s };
 //# sourceMappingURL=session.mjs.map

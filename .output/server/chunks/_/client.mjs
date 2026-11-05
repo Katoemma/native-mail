@@ -1,5 +1,5 @@
 import { u as useRuntimeConfig } from '../nitro/nitro.mjs';
-import { J as JmapError, e as extractJmapError, f as refreshSessionTokens } from './session.mjs';
+import { J as JmapError, e as refreshSessionTokens, f as extractJmapError } from './session.mjs';
 import { isTokenExpired, refreshAccessToken } from './oauth.mjs';
 
 var __defProp = Object.defineProperty;

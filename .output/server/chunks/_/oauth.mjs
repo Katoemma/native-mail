@@ -113,6 +113,49 @@ function normaliseTokenResponse(raw) {
 function isTokenExpired(tokens) {
   return Date.now() > tokens.expiresAt - 6e4;
 }
+async function loginWithPassword(params) {
+  var _a, _b;
+  const metadata = await discoverOAuthMetadata(params.baseUrl);
+  const pkce = generatePkceChallenge();
+  const state = generateState();
+  const authUrl = new URL("/api/auth", params.baseUrl.endsWith("/") ? params.baseUrl : `${params.baseUrl}/`);
+  let raw;
+  try {
+    raw = await $fetch(authUrl.toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: {
+        type: "authCode",
+        accountName: params.email,
+        accountSecret: params.password,
+        ...params.mfaToken ? { mfaToken: params.mfaToken } : {},
+        clientId: params.clientId,
+        redirectUri: params.redirectUri,
+        scope: params.scope,
+        state,
+        codeChallenge: pkce.challenge,
+        codeChallengeMethod: "S256"
+      }
+    });
+  } catch (err) {
+    const status = (_b = err == null ? void 0 : err.statusCode) != null ? _b : (_a = err == null ? void 0 : err.response) == null ? void 0 : _a.status;
+    if (status === 401 || status === 403) return { kind: "invalid" };
+    throw err;
+  }
+  if ((raw == null ? void 0 : raw.type) === "mfaRequired") return { kind: "mfa" };
+  if ((raw == null ? void 0 : raw.type) === "failure" || (raw == null ? void 0 : raw.type) !== "authenticated") return { kind: "invalid" };
+  const code = raw.clientCode || raw.client_code;
+  if (!code) return { kind: "invalid" };
+  const tokens = await exchangeCodeForTokens({
+    tokenEndpoint: metadata.token_endpoint,
+    clientId: params.clientId,
+    clientSecret: params.clientSecret,
+    redirectUri: params.redirectUri,
+    code,
+    codeVerifier: pkce.verifier
+  });
+  return { kind: "tokens", tokens };
+}
 
-export { buildAuthorizationUrl, discoverOAuthMetadata, exchangeCodeForTokens, generatePkceChallenge, generateState, isTokenExpired, refreshAccessToken };
+export { buildAuthorizationUrl, discoverOAuthMetadata, exchangeCodeForTokens, generatePkceChallenge, generateState, isTokenExpired, loginWithPassword, refreshAccessToken };
 //# sourceMappingURL=oauth.mjs.map
