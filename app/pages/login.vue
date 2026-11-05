@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Loader2 } from '@lucide/vue'
+import { ArrowRight, Eye, EyeOff, Loader2 } from '@lucide/vue'
 import logoUrl from '~/assets/images/logo.png'
 import { Input } from '@/components/ui/input'
 
@@ -23,6 +23,7 @@ const ready = ref(false)
 
 const email = ref('')
 const password = ref('')
+const showPassword = ref(false)
 const otp = ref('')
 const needsOtp = ref(false)
 
@@ -70,7 +71,7 @@ onMounted(async () => {
         <div class="mb-10 flex flex-col items-center text-center">
           <div
             :class="[
-              'w-full max-w-[300px] sm:max-w-[340px]',
+              'w-full max-w-[200px] sm:max-w-[220px]',
               'transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]',
               ready ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
             ]"
@@ -78,14 +79,14 @@ onMounted(async () => {
             <img
               :src="logoUrl"
               alt="Native"
-              class="mx-auto h-12 w-auto max-w-full object-contain sm:h-14"
+              class="mx-auto h-8 w-auto max-w-full object-contain sm:h-9"
               width="640"
               height="200"
             >
           </div>
           <h1 class="sr-only">Native Mail</h1>
           <p class="mt-5 max-w-xs text-[0.95rem] leading-relaxed text-muted-foreground">
-            Secure mail for your day — powered by Stalwart.
+            Building the next biggest business ecosystem.
           </p>
         </div>
 
@@ -131,15 +132,27 @@ onMounted(async () => {
             </div>
             <div class="space-y-1.5">
               <label for="password" class="text-sm font-medium text-foreground">Password</label>
-              <Input
-                id="password"
-                v-model="password"
-                type="password"
-                autocomplete="current-password"
-                required
-                placeholder="Password"
-                class="h-11 bg-background"
-              />
+              <div class="relative">
+                <Input
+                  id="password"
+                  v-model="password"
+                  :type="showPassword ? 'text' : 'password'"
+                  autocomplete="current-password"
+                  required
+                  placeholder="Password"
+                  class="h-11 bg-background pr-11"
+                />
+                <button
+                  type="button"
+                  class="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground"
+                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                  :aria-pressed="showPassword"
+                  @click="showPassword = !showPassword"
+                >
+                  <EyeOff v-if="showPassword" class="size-4" :stroke-width="1.75" />
+                  <Eye v-else class="size-4" :stroke-width="1.75" />
+                </button>
+              </div>
             </div>
             <div v-if="needsOtp" class="space-y-1.5">
               <label for="otp" class="text-sm font-medium text-foreground">Authenticator code</label>
