@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ArrowRight, Loader2, ShieldCheck } from '@lucide/vue'
+import { ArrowRight, Loader2 } from '@lucide/vue'
 import logoUrl from '~/assets/images/logo.png'
+import { Input } from '@/components/ui/input'
 
 definePageMeta({ layout: false })
 
@@ -19,6 +20,20 @@ const route = useRoute()
 const oauthError = computed(() => route.query.error as string | undefined)
 const sessionExpired = computed(() => route.query.reason === 'session_expired')
 const ready = ref(false)
+
+const email = ref('')
+const password = ref('')
+const otp = ref('')
+const needsOtp = ref(false)
+
+async function onSubmit() {
+  const result = await sessionStore.login(
+    email.value.trim(),
+    password.value,
+    needsOtp.value ? otp.value.trim() : undefined,
+  )
+  if (result === 'mfa') needsOtp.value = true
+}
 
 onMounted(async () => {
   requestAnimationFrame(() => { ready.value = true })
@@ -88,34 +103,82 @@ onMounted(async () => {
           <p class="mt-0.5 opacity-80">{{ oauthError }}</p>
         </div>
 
-        <!-- Sign-in interaction -->
-        <div class="login-panel rounded-2xl border border-border/80 bg-background/80 p-6 backdrop-blur-md sm:p-7">
+        <form
+          class="login-panel rounded-2xl border border-border/80 bg-background/80 p-6 backdrop-blur-md sm:p-7"
+          @submit.prevent="onSubmit"
+        >
           <div class="mb-6 space-y-1.5">
             <h2 class="login-brand text-lg font-semibold tracking-tight text-foreground">
-              Sign in to your mailbox
+              Sign in
             </h2>
             <p class="text-sm leading-relaxed text-muted-foreground">
-              You’ll authenticate on the mail server. Your password never touches this app.
+              Use your mailbox email and password.
             </p>
           </div>
 
-          <button type="button"
-            class="login-cta group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-[transform,opacity] duration-150 ease-out hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-            :disabled="sessionStore.loading" @click="sessionStore.startOAuth()">
+          <div class="space-y-3">
+            <div class="space-y-1.5">
+              <label for="email" class="text-sm font-medium text-foreground">Email</label>
+              <Input
+                id="email"
+                v-model="email"
+                type="email"
+                autocomplete="username"
+                required
+                placeholder="you@example.com"
+                class="h-11 bg-background"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <label for="password" class="text-sm font-medium text-foreground">Password</label>
+              <Input
+                id="password"
+                v-model="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                placeholder="Password"
+                class="h-11 bg-background"
+              />
+            </div>
+            <div v-if="needsOtp" class="space-y-1.5">
+              <label for="otp" class="text-sm font-medium text-foreground">Authenticator code</label>
+              <Input
+                id="otp"
+                v-model="otp"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                required
+                placeholder="6-digit code"
+                class="h-11 bg-background"
+              />
+            </div>
+          </div>
+
+          <p
+            v-if="sessionStore.error"
+            class="mt-4 text-sm text-destructive"
+            role="alert"
+          >
+            {{ sessionStore.error }}
+          </p>
+
+          <button
+            type="submit"
+            class="login-cta group relative mt-5 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-[transform,opacity] duration-150 ease-out hover:opacity-95 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            :disabled="sessionStore.loading"
+          >
             <Loader2 v-if="sessionStore.loading" class="size-4 animate-spin" />
             <template v-else>
-              <span>Continue securely</span>
+              <span>Sign in</span>
               <ArrowRight
                 class="size-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5"
-                :stroke-width="2" />
+                :stroke-width="2"
+              />
             </template>
           </button>
-
-          <div class="mt-5 flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
-            <ShieldCheck class="mt-0.5 size-3.5 shrink-0 text-primary" :stroke-width="2" />
-            <p>OAuth 2.0 + PKCE — credentials stay with the mail server.</p>
-          </div>
-        </div>
+        </form>
       </div>
     </div>
   </div>

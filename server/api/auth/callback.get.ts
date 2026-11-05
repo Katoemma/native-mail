@@ -16,10 +16,7 @@ import {
   discoverOAuthMetadata,
   exchangeCodeForTokens,
 } from '../../services/stalwart/oauth'
-import { discoverJmapSession } from '../../services/jmap/session'
-import { JmapClient } from '../../services/jmap/client'
-import { setSessionCookie } from '../../utils/auth'
-import type { Identity } from '../../../shared/types'
+import { establishSession } from '../../utils/establish-session'
 
 const PKCE_COOKIE  = 'nm_pkce'
 const STATE_COOKIE = 'nm_state'
@@ -64,11 +61,8 @@ export default defineEventHandler(async (event) => {
   deleteCookie(event, PKCE_COOKIE,  { path: '/' })
   deleteCookie(event, STATE_COOKIE, { path: '/' })
 
-  // ── Discover token endpoint ───────────────────────────────────────────────
-  // Stalwart token endpoint is /auth/token — we discover it rather than hard-code it.
   const metadata = await discoverOAuthMetadata(config.jmapBaseUrl)
 
-  // ── Exchange code for tokens (server-side only) ───────────────────────────
   let tokens
   try {
     tokens = await exchangeCodeForTokens({
@@ -80,48 +74,13 @@ export default defineEventHandler(async (event) => {
       codeVerifier,
     })
   }
-  catch (err) {
+  catch {
     throw createError({
       statusCode: 401,
       statusMessage: 'Token exchange failed — invalid code or client credentials',
     })
   }
 
-  // ── Resolve user identity via JMAP ────────────────────────────────────────
-  // Always persist non-empty display fields — empty strings make the UI blank
-  // because client fallbacks use ?? (which does not treat '' as missing).
-  let username    = 'user'
-  let displayName = 'User'
-  let email       = ''
-
-  try {
-    // Use the access token for JMAP session discovery
-    const jmapSession = await discoverJmapSession(tokens.accessToken, '_callback_')
-    const client      = new JmapClient(jmapSession.apiUrl, tokens.accessToken)
-
-    const response = await client.request([
-      ['Identity/get', { accountId: jmapSession.accountId, ids: null }, 'identities'],
-    ])
-    const args     = client.getResponse<{ list: Identity[] }>(response, 'identities')
-    const identity = args.list?.[0]
-
-    if (identity?.email) {
-      username    = identity.email
-      displayName = (identity.name || identity.email).trim() || identity.email
-      email       = identity.email
-
-      // Now that we have the real username, cache the JMAP session under it
-      await discoverJmapSession(tokens.accessToken, username)
-    }
-  }
-  catch (err) {
-    // Non-fatal — user is authenticated; /api/session will retry identity later
-    console.warn('[callback] Identity/get failed, session will heal on next /api/session:', err)
-  }
-
-  // ── Set session cookie ────────────────────────────────────────────────────
-  // httpOnly + signed — tokens never appear in browser JS
-  setSessionCookie(event, { username, displayName, email, tokens }, config.sessionSecret)
-
+  await establishSession(event, tokens)
   return sendRedirect(event, '/mail/inbox', 302)
 })

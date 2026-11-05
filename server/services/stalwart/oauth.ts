@@ -232,3 +232,81 @@ function normaliseTokenResponse(raw: {
 export function isTokenExpired(tokens: OAuthTokens): boolean {
   return Date.now() > tokens.expiresAt - 60_000
 }
+
+// ---------------------------------------------------------------------------
+// Password login — POST /api/auth (authCode) then exchange the client code
+// Stalwart has no password grant. This is the same check their login page uses.
+// The password is sent once and never stored.
+// ---------------------------------------------------------------------------
+
+export type PasswordLoginResult =
+  | { kind: 'tokens'; tokens: OAuthTokens }
+  | { kind: 'mfa' }
+  | { kind: 'invalid' }
+
+interface AuthCodeLoginResponse {
+  type?: string
+  clientCode?: string
+  client_code?: string
+}
+
+export async function loginWithPassword(params: {
+  baseUrl: string
+  clientId: string
+  clientSecret: string
+  redirectUri: string
+  scope: string
+  email: string
+  password: string
+  /** Present when a previous attempt returned mfaRequired */
+  mfaToken?: string
+}): Promise<PasswordLoginResult> {
+  const metadata = await discoverOAuthMetadata(params.baseUrl)
+  const pkce = generatePkceChallenge()
+  const state = generateState()
+
+  const authUrl = new URL('/api/auth', params.baseUrl.endsWith('/') ? params.baseUrl : `${params.baseUrl}/`)
+
+  let raw: AuthCodeLoginResponse
+  try {
+    raw = await $fetch<AuthCodeLoginResponse>(authUrl.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: {
+        type: 'authCode',
+        accountName: params.email,
+        accountSecret: params.password,
+        ...(params.mfaToken ? { mfaToken: params.mfaToken } : {}),
+        clientId: params.clientId,
+        redirectUri: params.redirectUri,
+        scope: params.scope,
+        state,
+        codeChallenge: pkce.challenge,
+        codeChallengeMethod: 'S256',
+      },
+    })
+  }
+  catch (err: unknown) {
+    const status = (err as { statusCode?: number; response?: { status?: number } })?.statusCode
+      ?? (err as { response?: { status?: number } })?.response?.status
+    if (status === 401 || status === 403) return { kind: 'invalid' }
+    throw err
+  }
+
+  if (raw?.type === 'mfaRequired') return { kind: 'mfa' }
+  if (raw?.type === 'failure' || raw?.type !== 'authenticated') return { kind: 'invalid' }
+
+  const code = raw.clientCode || raw.client_code
+  if (!code) return { kind: 'invalid' }
+
+  const tokens = await exchangeCodeForTokens({
+    tokenEndpoint: metadata.token_endpoint,
+    clientId: params.clientId,
+    clientSecret: params.clientSecret,
+    redirectUri: params.redirectUri,
+    code,
+    codeVerifier: pkce.verifier,
+  })
+
+  return { kind: 'tokens', tokens }
+}

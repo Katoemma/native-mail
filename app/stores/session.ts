@@ -24,12 +24,43 @@ export const useSessionStore = defineStore('session', {
 
   actions: {
     /**
-     * Redirects the browser to the BFF OAuth authorize endpoint.
-     * The BFF generates PKCE + state, then redirects to Stalwart.
-     * No password ever touches Nuxt client code.
+     * Signs in with the mailbox email and password.
+     * Credentials go to our server, which exchanges them with Stalwart.
+     * The password is not kept in the session.
      */
-    startOAuth() {
-      window.location.href = '/api/auth/authorize'
+    async login(email: string, password: string, otp?: string) {
+      this.loading = true
+      this.error = null
+      try {
+        await $fetch('/api/auth/login', {
+          method: 'POST',
+          body: { email, password, otp: otp || undefined },
+        })
+        await this.fetchSession()
+        if (!this.loggedIn) {
+          this.error = 'Signed in, but the session could not be loaded'
+          return 'error' as const
+        }
+        await navigateTo('/mail/inbox')
+        return 'ok' as const
+      }
+      catch (err: unknown) {
+        const body = (err as { data?: { code?: string; statusMessage?: string; data?: { code?: string } } })?.data
+        const code = body?.data?.code ?? body?.code
+        const message = body?.statusMessage
+          ?? (err as { statusMessage?: string })?.statusMessage
+          ?? 'Sign-in failed'
+        if (code === 'mfa_required') {
+          this.error = message
+          return 'mfa' as const
+        }
+        this.error = message
+        this.loggedIn = false
+        return 'error' as const
+      }
+      finally {
+        this.loading = false
+      }
     },
 
     async logout() {
