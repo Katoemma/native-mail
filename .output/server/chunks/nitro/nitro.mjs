@@ -1,6 +1,6 @@
 import process from 'node:process';globalThis._importMeta_=globalThis._importMeta_||{url:"file:///_entry.js",env:process.env};import http, { Server as Server$1 } from 'node:http';
 import https, { Server } from 'node:https';
-import nodeCrypto, { createHash } from 'node:crypto';
+import nodeCrypto, { createHash, randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import require$$0$2 from 'stream';
 import require$$0$3 from 'events';
 import require$$2 from 'http';
@@ -9827,7 +9827,7 @@ function _expandFromEnv(value) {
 const _inlineRuntimeConfig = {
   "app": {
     "baseURL": "/",
-    "buildId": "ce326403-cb34-40b3-9f3f-e6236676541d",
+    "buildId": "84d26ea2-cf7a-44da-9c61-423decd1aaeb",
     "buildAssetsDir": "/_nuxt/",
     "cdnURL": ""
   },
@@ -10520,303 +10520,303 @@ const assets = {
   "/apple-touch-icon.png": {
     "type": "image/png",
     "etag": "\"21d2-qH7am4ZRna1Q5Dg2qH4dNXULBt0\"",
-    "mtime": "2026-11-05T08:23:30.014Z",
+    "mtime": "2026-12-30T14:44:41.872Z",
     "size": 8658,
     "path": "../public/apple-touch-icon.png"
   },
   "/favicon.ico": {
     "type": "image/vnd.microsoft.icon",
     "etag": "\"7d26-rVNXIQb2Cgx0HIo28LOzzsb/Kmo\"",
-    "mtime": "2026-11-05T08:23:30.014Z",
+    "mtime": "2026-12-30T14:44:41.872Z",
     "size": 32038,
     "path": "../public/favicon.ico"
   },
   "/manifest.webmanifest": {
     "type": "application/manifest+json",
     "etag": "\"1d6-gXGH0I9S3XpuojDQTjsYBNn2MvQ\"",
-    "mtime": "2026-11-05T08:23:29.952Z",
+    "mtime": "2026-12-30T14:44:41.808Z",
     "size": 470,
     "path": "../public/manifest.webmanifest"
-  },
-  "/maskable-icon-512x512.png": {
-    "type": "image/png",
-    "etag": "\"149b8-44n+aRkMy90G5eXKhKZpnFB5g7k\"",
-    "mtime": "2026-11-05T08:23:30.014Z",
-    "size": 84408,
-    "path": "../public/maskable-icon-512x512.png"
   },
   "/pwa-192x192.png": {
     "type": "image/png",
     "etag": "\"23ef-wtf7OzsteCMSQxG3ouHLuASRaRg\"",
-    "mtime": "2026-11-05T08:23:30.015Z",
+    "mtime": "2026-12-30T14:44:41.873Z",
     "size": 9199,
     "path": "../public/pwa-192x192.png"
+  },
+  "/maskable-icon-512x512.png": {
+    "type": "image/png",
+    "etag": "\"149b8-44n+aRkMy90G5eXKhKZpnFB5g7k\"",
+    "mtime": "2026-12-30T14:44:41.872Z",
+    "size": 84408,
+    "path": "../public/maskable-icon-512x512.png"
   },
   "/native-logo.png": {
     "type": "image/png",
     "etag": "\"131cd-zzx0mlYXctohLTm+SEjSVcuahqk\"",
-    "mtime": "2026-11-05T08:23:30.015Z",
+    "mtime": "2026-12-30T14:44:41.872Z",
     "size": 78285,
     "path": "../public/native-logo.png"
   },
   "/pwa-512x512.png": {
     "type": "image/png",
     "etag": "\"8dd0-/Hjnv1NTKFlryT4346MZZzcLodI\"",
-    "mtime": "2026-11-05T08:23:30.015Z",
+    "mtime": "2026-12-30T14:44:41.873Z",
     "size": 36304,
     "path": "../public/pwa-512x512.png"
   },
   "/robots.txt": {
     "type": "text/plain; charset=utf-8",
     "etag": "\"18-j8OIsL9qGDmNZ+lHhp2tyH4XtaE\"",
-    "mtime": "2026-11-05T08:23:30.015Z",
+    "mtime": "2026-12-30T14:44:41.873Z",
     "size": 24,
     "path": "../public/robots.txt"
   },
   "/sw.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"5056-X/aoK/U2382Gg9ad71+t5FZW/dI\"",
-    "mtime": "2026-11-05T08:23:32.409Z",
+    "etag": "\"5056-8E5I6JDyCjUmrmKcCKoH+aczWHI\"",
+    "mtime": "2026-12-30T14:44:45.368Z",
     "size": 20566,
     "path": "../public/sw.js"
   },
-  "/_nuxt/1Tp5zjwU.js": {
+  "/_nuxt/1mq_uQki.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1042-xBtWAHx1lyET/eH1qpcCc5g6aI4\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
-    "size": 4162,
-    "path": "../public/_nuxt/1Tp5zjwU.js"
-  },
-  "/_nuxt/B85Q5OOt.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"5cd-Z2fXtcK6ARgvKS1tm2zsIUdwsJw\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
-    "size": 1485,
-    "path": "../public/_nuxt/B85Q5OOt.js"
+    "etag": "\"47c-F9DXKSCtcqChq52QvWLSP2xW6Jg\"",
+    "mtime": "2026-12-30T14:44:41.850Z",
+    "size": 1148,
+    "path": "../public/_nuxt/1mq_uQki.js"
   },
   "/_nuxt/BBnX5xw4.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"1674-HyZL1eUl9QW4o4RCa0ogOE8HLCk\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
+    "mtime": "2026-12-30T14:44:41.850Z",
     "size": 5748,
     "path": "../public/_nuxt/BBnX5xw4.js"
   },
-  "/_nuxt/BCh_mGqB.js": {
+  "/_nuxt/BEGjZn11.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"681-9c77OnVxRgZmFYg065OrLygVs3s\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
-    "size": 1665,
-    "path": "../public/_nuxt/BCh_mGqB.js"
+    "etag": "\"b4-TIEUtIU8bLpz2u7bz/kcslw3/JM\"",
+    "mtime": "2026-12-30T14:44:41.850Z",
+    "size": 180,
+    "path": "../public/_nuxt/BEGjZn11.js"
   },
-  "/_nuxt/BPWJ9p0L.js": {
+  "/_nuxt/BEbbDus6.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"3f67-NMxToEhq8xwKMWpgMs9Ny+/UX+M\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
-    "size": 16231,
-    "path": "../public/_nuxt/BPWJ9p0L.js"
+    "etag": "\"666-SeJJz3SDT2q9aFst2MVYpGnOHgo\"",
+    "mtime": "2026-12-30T14:44:41.850Z",
+    "size": 1638,
+    "path": "../public/_nuxt/BEbbDus6.js"
+  },
+  "/_nuxt/Bjw-f1sR.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1c04-NgNy0q3AB4y4tawdH9XZ/CyHVLE\"",
+    "mtime": "2026-12-30T14:44:41.850Z",
+    "size": 7172,
+    "path": "../public/_nuxt/Bjw-f1sR.js"
   },
   "/_nuxt/Bk382tBs.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"6d0b-0IYDkJkmIQb4729daxXgUScJByw\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
+    "mtime": "2026-12-30T14:44:41.850Z",
     "size": 27915,
     "path": "../public/_nuxt/Bk382tBs.js"
   },
-  "/_nuxt/BrUPhhej.js": {
+  "/_nuxt/C5iBCysh.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"b4-VzufyoelSxyJVw82NkVZdhXHmow\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
-    "size": 180,
-    "path": "../public/_nuxt/BrUPhhej.js"
+    "etag": "\"131-2LxDh1LpFyvK0y7mK9m/g9bblTs\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
+    "size": 305,
+    "path": "../public/_nuxt/C5iBCysh.js"
   },
-  "/_nuxt/Bvnk1ecd.js": {
+  "/_nuxt/BzzNLtq-.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"267a-or2NydSjiptuULnLPUBS8WGrraQ\"",
-    "mtime": "2026-11-05T08:23:29.993Z",
-    "size": 9850,
-    "path": "../public/_nuxt/Bvnk1ecd.js"
+    "etag": "\"38d58-gkcXUezO8ILjZNUi3ClXviD99PQ\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
+    "size": 232792,
+    "path": "../public/_nuxt/BzzNLtq-.js"
   },
   "/_nuxt/CJlRBk1g.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"ea7-vomwt0C8Jynm8SEK8tSXf5RS7TM\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
+    "mtime": "2026-12-30T14:44:41.851Z",
     "size": 3751,
     "path": "../public/_nuxt/CJlRBk1g.js"
   },
-  "/_nuxt/ClO4mwuE.js": {
+  "/_nuxt/C1p6V-1k.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"9260-DXLStK02M3kw3RJZSdswP5RnFqo\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
-    "size": 37472,
-    "path": "../public/_nuxt/ClO4mwuE.js"
-  },
-  "/_nuxt/Cs4HLHed.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"1bf5-/J5Y7sTYppufZQ/SrJnB9VtM6tc\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
-    "size": 7157,
-    "path": "../public/_nuxt/Cs4HLHed.js"
+    "etag": "\"5c8-7rbLAz5iDxnGHFa5cUe5QrlGJ+I\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
+    "size": 1480,
+    "path": "../public/_nuxt/C1p6V-1k.js"
   },
   "/_nuxt/CovaaqXh.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"d89-5Tux8eu6F/KrZ8DQuGfOTuwewJI\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
+    "mtime": "2026-12-30T14:44:41.851Z",
     "size": 3465,
     "path": "../public/_nuxt/CovaaqXh.js"
   },
-  "/_nuxt/Cy_qxAyl.js": {
+  "/_nuxt/CpUJf7Bb.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"a9-ojzOarGt+eNJxOsgLTnGAT1RhPM\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
+    "etag": "\"2441-BKLrtXlv2xam2TLngDBNyJlw2Nk\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
+    "size": 9281,
+    "path": "../public/_nuxt/CpUJf7Bb.js"
+  },
+  "/_nuxt/Cq47h0Ue.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"137-qYNh/VqBDslZyCPKIhtMAVAvw2g\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
+    "size": 311,
+    "path": "../public/_nuxt/Cq47h0Ue.js"
+  },
+  "/_nuxt/CvvhmfzJ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3f67-qQQiwBV85rB1/AH3ju/YlB7arI8\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
+    "size": 16231,
+    "path": "../public/_nuxt/CvvhmfzJ.js"
+  },
+  "/_nuxt/CzZxSnpl.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"a9-Xlul+nHaRSudiuS0mT1y/S2si6o\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
     "size": 169,
-    "path": "../public/_nuxt/Cy_qxAyl.js"
+    "path": "../public/_nuxt/CzZxSnpl.js"
   },
   "/_nuxt/D4L6vEcm.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"12a-L8iUphPfASDHB0b9g/CwES6+wOo\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
+    "mtime": "2026-12-30T14:44:41.851Z",
     "size": 298,
     "path": "../public/_nuxt/D4L6vEcm.js"
   },
-  "/_nuxt/DB67G-Jw.js": {
+  "/_nuxt/D5YgajcN.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1300-m7X2wwLYtbm/L+I76jpmFhWbhk4\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
+    "etag": "\"267c-yzD0eZH/Wim+fXQ4M3QNKOsFvdY\"",
+    "mtime": "2026-12-30T14:44:41.851Z",
+    "size": 9852,
+    "path": "../public/_nuxt/D5YgajcN.js"
+  },
+  "/_nuxt/D7iuyzUd.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"a01-X5Qc3n3xO9C0Y8weonuo5IY0oH0\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
+    "size": 2561,
+    "path": "../public/_nuxt/D7iuyzUd.js"
+  },
+  "/_nuxt/DQo_6s60.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1042-OMRwAE2dcO77sfcULKyvyEHYuK0\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
+    "size": 4162,
+    "path": "../public/_nuxt/DQo_6s60.js"
+  },
+  "/_nuxt/DaEi52iy.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"ab-a5P/X98rGovUhy5mNfDoImCZhjU\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
+    "size": 171,
+    "path": "../public/_nuxt/DaEi52iy.js"
+  },
+  "/_nuxt/DgoQAQea.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1300-ZiZaX8LuawiH9fbclO7+PDFmq3Q\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
     "size": 4864,
-    "path": "../public/_nuxt/DB67G-Jw.js"
+    "path": "../public/_nuxt/DgoQAQea.js"
   },
-  "/_nuxt/DDT8TSFy.js": {
+  "/_nuxt/DbMchVzE.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"131-rksi2ilcTeF3/NfJ56ZHC/pu+Ow\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
-    "size": 305,
-    "path": "../public/_nuxt/DDT8TSFy.js"
+    "etag": "\"10c8c-BGess+cqfezccct9OyKcw+T597Y\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
+    "size": 68748,
+    "path": "../public/_nuxt/DbMchVzE.js"
   },
-  "/_nuxt/DJQ-Nos6.js": {
+  "/_nuxt/DvQywSiu.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"db6-8hXb137v5f/WCQziS0JWIKsbrPc\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
-    "size": 3510,
-    "path": "../public/_nuxt/DJQ-Nos6.js"
+    "etag": "\"10ce1-8L4KHLjP7EhGSIAw0D8km4zKiIY\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
+    "size": 68833,
+    "path": "../public/_nuxt/DvQywSiu.js"
   },
-  "/_nuxt/DVN7oPk_.js": {
+  "/_nuxt/Dz7uCEqc.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"47c-UlEDt90UWs2wZMZHE3Zzfrg9SDI\"",
-    "mtime": "2026-11-05T08:23:29.994Z",
-    "size": 1148,
-    "path": "../public/_nuxt/DVN7oPk_.js"
-  },
-  "/_nuxt/DeX6jUKT.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"35b84-Yh23WbNZZbmH/qAjKR7f0PW2edM\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
-    "size": 220036,
-    "path": "../public/_nuxt/DeX6jUKT.js"
-  },
-  "/_nuxt/Dkj4YfWc.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"137-1qpLb5h9NdYjD7mEM1qLh4x1p5M\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
-    "size": 311,
-    "path": "../public/_nuxt/Dkj4YfWc.js"
-  },
-  "/_nuxt/Fd6xa3rg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"1005-YUM2IL2WFLaCNJV1UipAf3ClZTs\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
-    "size": 4101,
-    "path": "../public/_nuxt/Fd6xa3rg.js"
+    "etag": "\"90b5-yvMNUD0RovJXUuYGOinMxAWW9rE\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
+    "size": 37045,
+    "path": "../public/_nuxt/Dz7uCEqc.js"
   },
   "/_nuxt/MailThread.DocBDgXO.css": {
     "type": "text/css; charset=utf-8",
     "etag": "\"2d5-6mNF61sXQN10fWqW068OjaqfXmE\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
+    "mtime": "2026-12-30T14:44:41.852Z",
     "size": 725,
     "path": "../public/_nuxt/MailThread.DocBDgXO.css"
   },
-  "/_nuxt/DjIbKhSA.js": {
+  "/_nuxt/eIdUzp2p.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"10c89-aaUmH2I/Otqb2CMs07awV2ETyyA\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
-    "size": 68745,
-    "path": "../public/_nuxt/DjIbKhSA.js"
-  },
-  "/_nuxt/error-404.uf7-JO-j.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"97e-Rqv+cd503cnoNY9LJqXlhVkOegs\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
-    "size": 2430,
-    "path": "../public/_nuxt/error-404.uf7-JO-j.css"
-  },
-  "/_nuxt/IR38491P.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"139b7-TPsaVs3+ihCS5LGiK643W2+E7kk\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
-    "size": 80311,
-    "path": "../public/_nuxt/IR38491P.js"
-  },
-  "/_nuxt/error-500.CHLIJhcO.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"773-QldISgeFWWMPN4J7uwr7jxA1LAg\"",
-    "mtime": "2026-11-05T08:23:29.997Z",
-    "size": 1907,
-    "path": "../public/_nuxt/error-500.CHLIJhcO.css"
-  },
-  "/_nuxt/login.B4XCGaAp.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"7fd-T5IfDQDB+zILreoWOJpAxPF4pwk\"",
-    "mtime": "2026-11-05T08:23:29.996Z",
-    "size": 2045,
-    "path": "../public/_nuxt/login.B4XCGaAp.css"
-  },
-  "/_nuxt/glfeqlNf.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2441-dhKtIROjtjF6pA3lw2fcJxRpYwU\"",
-    "mtime": "2026-11-05T08:23:29.996Z",
-    "size": 9281,
-    "path": "../public/_nuxt/glfeqlNf.js"
+    "etag": "\"db1-T/7FgNRHWPRyCg6u1UbEmx6svb4\"",
+    "mtime": "2026-12-30T14:44:41.853Z",
+    "size": 3505,
+    "path": "../public/_nuxt/eIdUzp2p.js"
   },
   "/_nuxt/entry.CwABd-Fr.css": {
     "type": "text/css; charset=utf-8",
     "etag": "\"148a2-zlC+UHQAxuf21TMWZmjCrRwCwkg\"",
-    "mtime": "2026-11-05T08:23:29.995Z",
+    "mtime": "2026-12-30T14:44:41.853Z",
     "size": 84130,
     "path": "../public/_nuxt/entry.CwABd-Fr.css"
   },
-  "/_nuxt/tDva55SM.js": {
+  "/_nuxt/error-404.uf7-JO-j.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"97e-Rqv+cd503cnoNY9LJqXlhVkOegs\"",
+    "mtime": "2026-12-30T14:44:41.852Z",
+    "size": 2430,
+    "path": "../public/_nuxt/error-404.uf7-JO-j.css"
+  },
+  "/_nuxt/error-500.CHLIJhcO.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"773-QldISgeFWWMPN4J7uwr7jxA1LAg\"",
+    "mtime": "2026-12-30T14:44:41.853Z",
+    "size": 1907,
+    "path": "../public/_nuxt/error-500.CHLIJhcO.css"
+  },
+  "/_nuxt/kL20DjAr.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"9ff-XSfz4LsOLun0Ug9WOpHG3LNJ0JQ\"",
-    "mtime": "2026-11-05T08:23:29.996Z",
-    "size": 2559,
-    "path": "../public/_nuxt/tDva55SM.js"
+    "etag": "\"1005-I2zhrnCroIpGghUeXIa8vrsC5t8\"",
+    "mtime": "2026-12-30T14:44:41.853Z",
+    "size": 4101,
+    "path": "../public/_nuxt/kL20DjAr.js"
   },
-  "/_nuxt/v4r3diwt.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"ab-QVXSB6pIldNzIBsjVQGrdJ3AZ5Q\"",
-    "mtime": "2026-11-05T08:23:29.996Z",
-    "size": 171,
-    "path": "../public/_nuxt/v4r3diwt.js"
-  },
-  "/_nuxt/builds/meta/ce326403-cb34-40b3-9f3f-e6236676541d.json": {
-    "type": "application/json",
-    "etag": "\"8b-wx10EG2RfVZkERNLoL1U2QpODqY\"",
-    "mtime": "2026-11-05T08:23:29.924Z",
-    "size": 139,
-    "path": "../public/_nuxt/builds/meta/ce326403-cb34-40b3-9f3f-e6236676541d.json"
-  },
-  "/_nuxt/builds/latest.json": {
-    "type": "application/json",
-    "etag": "\"47-M8kyaiuyap/N6fhFTN31RhaKXMs\"",
-    "mtime": "2026-11-05T08:23:29.942Z",
-    "size": 71,
-    "path": "../public/_nuxt/builds/latest.json"
+  "/_nuxt/login.Cd_ixrHo.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"7fd-Qp9WiUzYMJ0bJKh8iIMPQjBSq98\"",
+    "mtime": "2026-12-30T14:44:41.853Z",
+    "size": 2045,
+    "path": "../public/_nuxt/login.Cd_ixrHo.css"
   },
   "/_nuxt/logo.Cxl5AuRB.png": {
     "type": "image/png",
     "etag": "\"131cd-zzx0mlYXctohLTm+SEjSVcuahqk\"",
-    "mtime": "2026-11-05T08:23:29.996Z",
+    "mtime": "2026-12-30T14:44:41.854Z",
     "size": 78285,
     "path": "../public/_nuxt/logo.Cxl5AuRB.png"
+  },
+  "/_nuxt/builds/latest.json": {
+    "type": "application/json",
+    "etag": "\"47-wKu4T9Eu/BMq2Bv5buITSBQVeHw\"",
+    "mtime": "2026-12-30T14:44:41.797Z",
+    "size": 71,
+    "path": "../public/_nuxt/builds/latest.json"
+  },
+  "/_nuxt/builds/meta/84d26ea2-cf7a-44da-9c61-423decd1aaeb.json": {
+    "type": "application/json",
+    "etag": "\"8b-S0r0WaIqX4G1G7bvUGoTHnVynS8\"",
+    "mtime": "2026-12-30T14:44:41.777Z",
+    "size": 139,
+    "path": "../public/_nuxt/builds/meta/84d26ea2-cf7a-44da-9c61-423decd1aaeb.json"
   }
 };
 
@@ -11027,6 +11027,209 @@ const _RM23B9 = eventHandler((event) => {
   return readAsset(id);
 });
 
+const SESSION_COOKIE_NAME = "nm_session";
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_TTL_MS = SESSION_TTL_SECONDS * 1e3;
+const SESSION_PREFIX = "auth-session:";
+let ephemeralSecret = null;
+function getSessionSecret() {
+  const config = useRuntimeConfig();
+  const configured = (config.sessionSecret || process.env.SESSION_SECRET || "").trim();
+  if (configured && configured.length >= 16) return configured;
+  if (!ephemeralSecret) {
+    ephemeralSecret = randomBytes(32).toString("base64url");
+    console.warn("[auth] SESSION_SECRET is not set (or too short). Using an ephemeral in-memory secret; sessions will reset on restart.");
+  }
+  return ephemeralSecret;
+}
+function signValue(data, secret) {
+  return createHmac("sha256", secret).update(data).digest("base64url");
+}
+function safeEqual(a, b) {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+function signSessionId(sid, secret) {
+  const sig = signValue(sid, secret);
+  return `${sid}.${sig}`;
+}
+function verifySessionCookie(token, secret) {
+  const dot = token.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const sid = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  if (!sid || !sig) return null;
+  const expected = signValue(sid, secret);
+  if (!safeEqual(expected, sig)) return null;
+  return sid;
+}
+function isSecureRequest(event) {
+  var _a, _b, _c;
+  const forwardedProto = (_b = ((_a = getHeader(event, "x-forwarded-proto")) != null ? _a : "").split(",")[0]) == null ? void 0 : _b.trim().toLowerCase();
+  if (forwardedProto) return forwardedProto === "https";
+  const forwarded = (_c = getHeader(event, "forwarded")) != null ? _c : "";
+  if (/proto=https/i.test(forwarded)) return true;
+  try {
+    return getRequestURL(event).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+function getAuthCookieOptions(event, maxAge, forOAuthFlow = false) {
+  const secure = isSecureRequest(event);
+  return {
+    httpOnly: true,
+    // Over HTTPS, SameSite=None + Partitioned works in both top-level tabs and embedded iframes/OAuth redirects.
+    // Over plain HTTP (e.g. localhost dev), browsers reject SameSite=None without Secure, so fall back to Lax.
+    sameSite: secure ? "none" : "lax",
+    secure,
+    path: "/",
+    maxAge,
+    ...secure && !forOAuthFlow ? { partitioned: true } : {}
+  };
+}
+function setSessionCookieId(event, sid) {
+  const token = signSessionId(sid, getSessionSecret());
+  setCookie(event, SESSION_COOKIE_NAME, token, getAuthCookieOptions(event, SESSION_TTL_SECONDS));
+}
+function clearSessionCookie(event) {
+  const opts = getAuthCookieOptions(event, 0);
+  deleteCookie(event, SESSION_COOKIE_NAME, {
+    httpOnly: opts.httpOnly,
+    sameSite: opts.sameSite,
+    secure: opts.secure,
+    path: opts.path,
+    ...opts.partitioned ? { partitioned: true } : {}
+  });
+}
+function sessionStorageKey(sid) {
+  return `${SESSION_PREFIX}${sid}`;
+}
+async function createSession(event, input) {
+  const previousSid = readVerifiedSessionId(event);
+  if (previousSid) {
+    await deleteSessionById(previousSid);
+  }
+  const now = Date.now();
+  const sid = randomBytes(32).toString("base64url");
+  const session = {
+    sid,
+    username: input.username,
+    displayName: input.displayName,
+    email: input.email,
+    tokens: input.tokens,
+    jmapSession: input.jmapSession,
+    jmapSessionCachedAt: input.jmapSession ? now : void 0,
+    createdAt: now,
+    updatedAt: now,
+    expiresAt: now + SESSION_TTL_MS
+  };
+  const storage = useStorage("session-cache");
+  await storage.setItem(sessionStorageKey(sid), session);
+  setSessionCookieId(event, sid);
+  return session;
+}
+async function getSessionById(sid) {
+  if (!sid) return null;
+  const storage = useStorage("session-cache");
+  const session = await storage.getItem(sessionStorageKey(sid));
+  if (!session) return null;
+  if (Date.now() > session.expiresAt) {
+    await storage.removeItem(sessionStorageKey(sid));
+    return null;
+  }
+  return session;
+}
+async function updateSessionById(sid, patch) {
+  const existing = await getSessionById(sid);
+  if (!existing) return null;
+  const updated = {
+    ...existing,
+    ...patch,
+    sid: existing.sid,
+    createdAt: existing.createdAt,
+    updatedAt: Date.now()
+  };
+  const storage = useStorage("session-cache");
+  await storage.setItem(sessionStorageKey(sid), updated);
+  return updated;
+}
+async function deleteSessionById(sid) {
+  if (!sid) return;
+  const storage = useStorage("session-cache");
+  await storage.removeItem(sessionStorageKey(sid));
+}
+function readVerifiedSessionId(event) {
+  const raw = getCookie(event, SESSION_COOKIE_NAME);
+  if (!raw) return null;
+  return verifySessionCookie(raw, getSessionSecret());
+}
+function readVerifiedSessionIdFromCookieHeader(cookieHeader) {
+  const match = cookieHeader.match(/(?:^|;\s*)nm_session=([^;]+)/);
+  if (!(match == null ? void 0 : match[1])) return null;
+  try {
+    return verifySessionCookie(decodeURIComponent(match[1]), getSessionSecret());
+  } catch {
+    return null;
+  }
+}
+async function requireSession(event) {
+  const sid = readVerifiedSessionId(event);
+  if (!sid) {
+    throw createError$1({ statusCode: 401, statusMessage: "Unauthorised" });
+  }
+  const session = await getSessionById(sid);
+  if (!session) {
+    clearSessionCookie(event);
+    throw createError$1({ statusCode: 401, statusMessage: "Session expired \u2014 please sign in again" });
+  }
+  return session;
+}
+async function refreshSessionTokens(sid, tokens) {
+  await updateSessionById(sid, { tokens });
+}
+
+const STATE_CHANGING_METHODS = /* @__PURE__ */ new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const _5YUlGs = defineEventHandler((event) => {
+  var _a, _b;
+  if (!event.path.startsWith("/api/")) return;
+  if (!STATE_CHANGING_METHODS.has(event.method)) return;
+  if (!getCookie(event, SESSION_COOKIE_NAME)) return;
+  const expectedHost = (_a = (getHeader(event, "x-forwarded-host") || getHeader(event, "host") || "").split(",")[0]) == null ? void 0 : _a.trim().toLowerCase();
+  if (!expectedHost) return;
+  const origin = getHeader(event, "origin");
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      if (originHost !== expectedHost) {
+        throw createError$1({ statusCode: 403, statusMessage: "Cross-origin request blocked" });
+      }
+      return;
+    } catch (err) {
+      if ((err == null ? void 0 : err.statusCode) === 403) throw err;
+      throw createError$1({ statusCode: 403, statusMessage: "Invalid request origin" });
+    }
+  }
+  const secFetchSite = ((_b = getHeader(event, "sec-fetch-site")) != null ? _b : "").toLowerCase();
+  if (secFetchSite === "cross-site") {
+    throw createError$1({ statusCode: 403, statusMessage: "Cross-site request blocked" });
+  }
+  const referer = getHeader(event, "referer");
+  if (referer) {
+    try {
+      const refererHost = new URL(referer).host.toLowerCase();
+      if (refererHost !== expectedHost) {
+        throw createError$1({ statusCode: 403, statusMessage: "Cross-origin request blocked" });
+      }
+    } catch (err) {
+      if ((err == null ? void 0 : err.statusCode) === 403) throw err;
+      throw createError$1({ statusCode: 403, statusMessage: "Invalid request referer" });
+    }
+  }
+});
+
 const _SxA8c9 = defineEventHandler(() => {});
 
 const _lazy_F6XHnB = () => import('../routes/api/attachments/_blobId_.get.mjs');
@@ -11058,6 +11261,7 @@ const _lazy_8M1lIW = () => import('../routes/renderer.mjs');
 
 const handlers = [
   { route: '', handler: _RM23B9, lazy: false, middleware: true, method: undefined },
+  { route: '', handler: _5YUlGs, lazy: false, middleware: true, method: undefined },
   { route: '/api/attachments/:blobId', handler: _lazy_F6XHnB, lazy: true, middleware: false, method: "get" },
   { route: '/api/attachments/upload', handler: _lazy_U3GkQO, lazy: true, middleware: false, method: "post" },
   { route: '/api/auth/authorize', handler: _lazy_8pXlsS, lazy: true, middleware: false, method: "get" },
@@ -11544,5 +11748,5 @@ setupGracefulShutdown(listener, nitroApp);
 }
 const nodeServer = {};
 
-export { getQuery as a, getHeader as b, createError$1 as c, defineEventHandler as d, setCookie as e, sendRedirect as f, getRouterParam as g, getCookie as h, deleteCookie as i, readBody as j, getRequestURL as k, defineWebSocketHandler as l, useStorage as m, joinRelativeURL as n, getResponseStatusText as o, getResponseStatus as p, defineRenderHandler as q, readRawBody as r, setHeader as s, destr as t, useRuntimeConfig as u, getRouteRules as v, relative as w, joinURL as x, useNitroApp as y, nodeServer as z };
+export { joinRelativeURL as A, getResponseStatusText as B, getResponseStatus as C, defineRenderHandler as D, destr as E, getRouteRules as F, relative as G, joinURL as H, useNitroApp as I, nodeServer as J, getQuery as a, getHeader as b, createError$1 as c, defineEventHandler as d, getAuthCookieOptions as e, setCookie as f, getRouterParam as g, sendRedirect as h, getCookie as i, deleteCookie as j, readBody as k, createSession as l, readVerifiedSessionId as m, deleteSessionById as n, clearSessionCookie as o, getRequestURL as p, requireSession as q, readRawBody as r, setHeader as s, updateSessionById as t, useRuntimeConfig as u, defineWebSocketHandler as v, readVerifiedSessionIdFromCookieHeader as w, getSessionById as x, refreshSessionTokens as y, useStorage as z };
 //# sourceMappingURL=nitro.mjs.map

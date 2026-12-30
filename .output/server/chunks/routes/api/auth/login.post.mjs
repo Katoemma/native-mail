@@ -1,5 +1,5 @@
-import { d as defineEventHandler, j as readBody, c as createError, u as useRuntimeConfig } from '../../../nitro/nitro.mjs';
-import { loginWithPassword } from '../../../_/oauth.mjs';
+import { d as defineEventHandler, k as readBody, c as createError, u as useRuntimeConfig } from '../../../nitro/nitro.mjs';
+import { l as loginWithPassword } from '../../../_/oauth.mjs';
 import { e as establishSession } from '../../../_/establish-session.mjs';
 import 'node:http';
 import 'node:https';
@@ -19,7 +19,6 @@ import 'node:buffer';
 import 'node:fs';
 import 'node:path';
 import 'node:url';
-import '../../../_/session.mjs';
 import '../../../_/client.mjs';
 
 const login_post = defineEventHandler(async (event) => {
@@ -44,10 +43,12 @@ const login_post = defineEventHandler(async (event) => {
       password,
       mfaToken: otp || void 0
     });
-  } catch {
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[auth/login] Upstream login error:", message);
     throw createError({
       statusCode: 502,
-      statusMessage: "Could not reach the mail server"
+      statusMessage: message && message.length < 180 ? `Mail server sign-in error: ${message}` : "Could not reach the mail server"
     });
   }
   if (result.kind === "mfa") {
@@ -57,13 +58,19 @@ const login_post = defineEventHandler(async (event) => {
       data: { code: "mfa_required" }
     });
   }
+  if (result.kind === "misconfigured") {
+    throw createError({
+      statusCode: 502,
+      statusMessage: result.reason
+    });
+  }
   if (result.kind === "invalid") {
     throw createError({
       statusCode: 401,
       statusMessage: "Invalid email or password"
     });
   }
-  await establishSession(event, result.tokens);
+  await establishSession(event, result.tokens, email);
   return { ok: true };
 });
 

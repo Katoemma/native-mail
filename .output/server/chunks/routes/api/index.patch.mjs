@@ -1,4 +1,4 @@
-import { d as defineEventHandler, j as readBody, c as createError, k as getRequestURL, u as useRuntimeConfig } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, k as readBody, c as createError, p as getRequestURL, u as useRuntimeConfig } from '../../nitro/nitro.mjs';
 import { w as withJmap } from '../../_/jmap-auth.mjs';
 import { S as SIGNATURE_MAX_CHARS, D as DEFAULT_SIGNATURE_LOGO_PATH, r as resolveSignatureLogoUrl, g as getIdentities, u as updateIdentitySignatures } from '../../_/identity.mjs';
 import 'node:http';
@@ -19,7 +19,6 @@ import 'node:buffer';
 import 'node:fs';
 import 'node:path';
 import 'node:url';
-import '../../_/session.mjs';
 import '../../_/client.mjs';
 import '../../_/oauth.mjs';
 

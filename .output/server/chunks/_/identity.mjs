@@ -1,4 +1,4 @@
-import { J as JmapError } from './session.mjs';
+import { a as JmapError } from './client.mjs';
 
 const IDENTITY_PROPS = [
   "id",

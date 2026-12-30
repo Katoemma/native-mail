@@ -1,5 +1,5 @@
 import { c as createError } from '../nitro/nitro.mjs';
-import { b as buildUploadUrl, a as buildDownloadUrl } from './session.mjs';
+import { b as buildUploadUrl, c as buildDownloadUrl } from './client.mjs';
 
 async function uploadAttachment(accessToken, session, data, contentType, name) {
   var _a;

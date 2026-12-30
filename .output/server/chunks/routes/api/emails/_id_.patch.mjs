@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getRouterParam, j as readBody, c as createError } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getRouterParam, k as readBody, c as createError } from '../../../nitro/nitro.mjs';
 import { w as withJmap } from '../../../_/jmap-auth.mjs';
 import { s as setEmailKeyword, m as moveEmail } from '../../../_/email.mjs';
 import 'node:http';
@@ -19,7 +19,6 @@ import 'node:buffer';
 import 'node:fs';
 import 'node:path';
 import 'node:url';
-import '../../../_/session.mjs';
 import '../../../_/client.mjs';
 import '../../../_/oauth.mjs';
 import '../../../_/attachment.mjs';

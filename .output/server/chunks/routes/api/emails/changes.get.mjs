@@ -19,7 +19,6 @@ import 'node:buffer';
 import 'node:fs';
 import 'node:path';
 import 'node:url';
-import '../../../_/session.mjs';
 import '../../../_/client.mjs';
 import '../../../_/oauth.mjs';
 import '../../../_/attachment.mjs';

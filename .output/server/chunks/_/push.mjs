@@ -1,5 +1,5 @@
 import { g as getMailboxes } from './mailbox.mjs';
-import { J as JmapError } from './session.mjs';
+import { a as JmapError } from './client.mjs';
 
 function hasEmailPush(session) {
   var _a;

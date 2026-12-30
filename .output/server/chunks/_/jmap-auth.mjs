@@ -1,16 +1,15 @@
-import { c as createError } from '../nitro/nitro.mjs';
-import { r as requireSession, d as discoverJmapSession, J as JmapError, c as clearSessionCookie, j as jmapErrorToStatus } from './session.mjs';
-import { r as resolveAccessToken, J as JmapClient } from './client.mjs';
+import { q as requireSession, n as deleteSessionById, o as clearSessionCookie, c as createError } from '../nitro/nitro.mjs';
+import { r as resolveAccessTokenForSession, d as discoverJmapSession, J as JmapClient, a as JmapError, j as jmapErrorToStatus } from './client.mjs';
 
 async function useJmap(event) {
-  const session = requireSession(event);
+  const session = await requireSession(event);
   try {
-    const accessToken = await resolveAccessToken(session.tokens, event);
-    const jmapSession = await discoverJmapSession(accessToken, session.username);
+    const accessToken = await resolveAccessTokenForSession(session.sid);
+    const jmapSession = await discoverJmapSession(accessToken, session.sid);
     const client = new JmapClient(jmapSession.apiUrl, accessToken);
     return { session, jmapSession, client, accessToken };
   } catch (err) {
-    throw handleJmapAuthError(event, err);
+    throw await handleJmapAuthError(event, err, session.sid);
   }
 }
 async function withJmap(event, fn) {
@@ -18,14 +17,15 @@ async function withJmap(event, fn) {
   try {
     return await fn(ctx);
   } catch (err) {
-    throw handleJmapAuthError(event, err);
+    throw await handleJmapAuthError(event, err, ctx.session.sid);
   }
 }
-function handleJmapAuthError(event, err) {
+async function handleJmapAuthError(event, err, sid) {
   var _a, _b, _c, _d, _e;
   if (isH3Error(err)) throw err;
   if (err instanceof JmapError) {
     if (err.type === "authenticationFailed" || err.status === 401) {
+      if (sid) await deleteSessionById(sid);
       clearSessionCookie(event);
       throw createError({
         statusCode: 401,
@@ -38,8 +38,9 @@ function handleJmapAuthError(event, err) {
     });
   }
   const status = err;
-  const code = (_e = (_c = status.statusCode) != null ? _c : status.status) != null ? _e : (_d = status.response) == null ? void 0 : _d.status;
+  const code = (_e = (_c = status == null ? void 0 : status.statusCode) != null ? _c : status == null ? void 0 : status.status) != null ? _e : (_d = status == null ? void 0 : status.response) == null ? void 0 : _d.status;
   if (code === 401 || code === 400) {
+    if (sid) await deleteSessionById(sid);
     clearSessionCookie(event);
     throw createError({
       statusCode: 401,

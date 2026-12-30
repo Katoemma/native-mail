@@ -1,6 +1,5 @@
-import { l as defineWebSocketHandler, u as useRuntimeConfig } from '../../nitro/nitro.mjs';
-import { d as discoverJmapSession, h as decodeSession } from '../../_/session.mjs';
-import { isTokenExpired, discoverOAuthMetadata, refreshAccessToken } from '../../_/oauth.mjs';
+import { v as defineWebSocketHandler, w as readVerifiedSessionIdFromCookieHeader, x as getSessionById } from '../../nitro/nitro.mjs';
+import { r as resolveAccessTokenForSession, d as discoverJmapSession } from '../../_/client.mjs';
 import 'node:http';
 import 'node:https';
 import 'node:crypto';
@@ -19,44 +18,30 @@ import 'node:buffer';
 import 'node:fs';
 import 'node:path';
 import 'node:url';
+import '../../_/oauth.mjs';
 
 const stalwartConnections = /* @__PURE__ */ new Map();
-function getSessionFromRequest(request) {
-  var _a;
-  const config = useRuntimeConfig();
-  const cookieHeader = (_a = request.headers.get("cookie")) != null ? _a : "";
-  const match = cookieHeader.match(/(?:^|;\s*)nm_session=([^;]+)/);
-  if (!match) return null;
-  return decodeSession(decodeURIComponent(match[1]), config.sessionSecret);
-}
 const mail = defineWebSocketHandler({
   async open(peer) {
-    var _a, _b;
-    const session = getSessionFromRequest(peer.request);
-    if (!session) {
+    var _a, _b, _c;
+    const request = peer.request;
+    const cookieHeader = (_a = request.headers.get("cookie")) != null ? _a : "";
+    const sid = readVerifiedSessionIdFromCookieHeader(cookieHeader);
+    if (!sid) {
       peer.send(JSON.stringify({ type: "error", message: "Unauthorised" }));
       peer.close();
       return;
     }
+    const session = await getSessionById(sid);
+    if (!session) {
+      peer.send(JSON.stringify({ type: "error", message: "Session expired" }));
+      peer.close();
+      return;
+    }
     const { username } = session;
-    let accessToken = session.tokens.accessToken;
+    let accessToken;
     try {
-      if (isTokenExpired(session.tokens)) {
-        if (!session.tokens.refreshToken) {
-          peer.send(JSON.stringify({ type: "error", message: "Session expired" }));
-          peer.close();
-          return;
-        }
-        const config = useRuntimeConfig();
-        const metadata = await discoverOAuthMetadata(config.jmapBaseUrl);
-        const refreshed = await refreshAccessToken({
-          tokenEndpoint: metadata.token_endpoint,
-          clientId: config.oauthClientId,
-          clientSecret: config.oauthClientSecret,
-          refreshToken: session.tokens.refreshToken
-        });
-        accessToken = refreshed.accessToken;
-      }
+      accessToken = await resolveAccessTokenForSession(sid);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       peer.send(JSON.stringify({ type: "error", message: `Token refresh failed: ${msg}` }));
@@ -65,9 +50,9 @@ const mail = defineWebSocketHandler({
     }
     let wsUrl;
     try {
-      const jmapSession = await discoverJmapSession(accessToken, username);
-      const wsCap = (_a = jmapSession.capabilities) == null ? void 0 : _a["urn:ietf:params:jmap:websocket"];
-      wsUrl = (_b = wsCap == null ? void 0 : wsCap.url) != null ? _b : jmapSession.apiUrl.replace(/^https/, "wss").replace(/^http/, "ws").replace(/\/jmap\/?$/, "/jmap/ws");
+      const jmapSession = await discoverJmapSession(accessToken, sid);
+      const wsCap = (_b = jmapSession.capabilities) == null ? void 0 : _b["urn:ietf:params:jmap:websocket"];
+      wsUrl = (_c = wsCap == null ? void 0 : wsCap.url) != null ? _c : jmapSession.apiUrl.replace(/^https/, "wss").replace(/^http/, "ws").replace(/\/jmap\/?$/, "/jmap/ws");
     } catch {
       peer.send(JSON.stringify({ type: "error", message: "JMAP discovery failed" }));
       peer.close();
@@ -77,7 +62,7 @@ const mail = defineWebSocketHandler({
       const { WebSocket: NodeWS } = await import('ws');
       const stalwartWs = new NodeWS(wsUrl, ["jmap"], {
         headers: {
-          "Authorization": `Bearer ${accessToken}`
+          Authorization: `Bearer ${accessToken}`
         }
       });
       stalwartConnections.set(peer.id, stalwartWs);
@@ -85,7 +70,6 @@ const mail = defineWebSocketHandler({
         stalwartWs.send(JSON.stringify({
           "@type": "WebSocketPushEnable",
           dataTypes: null,
-          // null = all types; or ['Email','Mailbox','EmailSubmission']
           pushState: null
         }));
         peer.send(JSON.stringify({ type: "connected" }));

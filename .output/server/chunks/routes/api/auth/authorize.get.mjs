@@ -1,5 +1,5 @@
-import { d as defineEventHandler, e as setCookie, f as sendRedirect, u as useRuntimeConfig } from '../../../nitro/nitro.mjs';
-import { discoverOAuthMetadata, generatePkceChallenge, generateState, buildAuthorizationUrl } from '../../../_/oauth.mjs';
+import { d as defineEventHandler, e as getAuthCookieOptions, f as setCookie, h as sendRedirect, u as useRuntimeConfig } from '../../../nitro/nitro.mjs';
+import { d as discoverOAuthMetadata, g as generatePkceChallenge, a as generateState, b as buildAuthorizationUrl } from '../../../_/oauth.mjs';
 import 'node:http';
 import 'node:https';
 import 'node:crypto';
@@ -26,13 +26,7 @@ const authorize_get = defineEventHandler(async (event) => {
   const metadata = await discoverOAuthMetadata(config.jmapBaseUrl);
   const pkce = generatePkceChallenge();
   const state = generateState();
-  const cookieOptions = {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: true,
-    path: "/",
-    maxAge: 300
-  };
+  const cookieOptions = getAuthCookieOptions(event, 300, true);
   setCookie(event, PKCE_COOKIE, pkce.verifier, cookieOptions);
   setCookie(event, STATE_COOKIE, state, cookieOptions);
   const authUrl = buildAuthorizationUrl({

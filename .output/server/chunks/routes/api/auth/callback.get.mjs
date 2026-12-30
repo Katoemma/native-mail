@@ -1,9 +1,9 @@
-import { d as defineEventHandler, a as getQuery, f as sendRedirect, c as createError, h as getCookie, i as deleteCookie, u as useRuntimeConfig } from '../../../nitro/nitro.mjs';
-import { discoverOAuthMetadata, exchangeCodeForTokens } from '../../../_/oauth.mjs';
+import { d as defineEventHandler, a as getQuery, h as sendRedirect, c as createError, i as getCookie, u as useRuntimeConfig, e as getAuthCookieOptions, j as deleteCookie } from '../../../nitro/nitro.mjs';
+import { timingSafeEqual } from 'node:crypto';
+import { d as discoverOAuthMetadata, e as exchangeCodeForTokens } from '../../../_/oauth.mjs';
 import { e as establishSession } from '../../../_/establish-session.mjs';
 import 'node:http';
 import 'node:https';
-import 'node:crypto';
 import 'stream';
 import 'events';
 import 'http';
@@ -19,11 +19,25 @@ import 'node:buffer';
 import 'node:fs';
 import 'node:path';
 import 'node:url';
-import '../../../_/session.mjs';
 import '../../../_/client.mjs';
 
 const PKCE_COOKIE = "nm_pkce";
 const STATE_COOKIE = "nm_state";
+function safeEqual(a, b) {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+function clearFlowCookie(event, name) {
+  const opts = getAuthCookieOptions(event, 0, true);
+  deleteCookie(event, name, {
+    httpOnly: opts.httpOnly,
+    sameSite: opts.sameSite,
+    secure: opts.secure,
+    path: opts.path
+  });
+}
 const callback_get = defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const query = getQuery(event);
@@ -38,18 +52,14 @@ const callback_get = defineEventHandler(async (event) => {
   }
   const savedState = getCookie(event, STATE_COOKIE);
   const pkceVerifier = getCookie(event, PKCE_COOKIE);
-  console.log("[callback] cookies received:", event.headers.get("cookie"));
-  console.log("[callback] savedState:", savedState, "| returnedState:", returnedState);
-  console.log("[callback] pkceVerifier present:", !!pkceVerifier);
-  if (!savedState || savedState !== returnedState) {
+  clearFlowCookie(event, PKCE_COOKIE);
+  clearFlowCookie(event, STATE_COOKIE);
+  if (!savedState || !returnedState || !safeEqual(savedState, returnedState)) {
     throw createError({ statusCode: 400, statusMessage: "Invalid state parameter \u2014 possible CSRF attempt" });
   }
-  const codeVerifier = pkceVerifier;
-  if (!codeVerifier) {
+  if (!pkceVerifier) {
     throw createError({ statusCode: 400, statusMessage: "Missing PKCE verifier" });
   }
-  deleteCookie(event, PKCE_COOKIE, { path: "/" });
-  deleteCookie(event, STATE_COOKIE, { path: "/" });
   const metadata = await discoverOAuthMetadata(config.jmapBaseUrl);
   let tokens;
   try {
@@ -59,7 +69,7 @@ const callback_get = defineEventHandler(async (event) => {
       clientSecret: config.oauthClientSecret,
       redirectUri: config.oauthRedirectUri,
       code,
-      codeVerifier
+      codeVerifier: pkceVerifier
     });
   } catch {
     throw createError({

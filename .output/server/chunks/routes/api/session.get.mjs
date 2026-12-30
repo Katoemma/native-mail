@@ -1,6 +1,5 @@
-import { d as defineEventHandler, c as createError, u as useRuntimeConfig } from '../../nitro/nitro.mjs';
-import { r as requireSession, J as JmapError, c as clearSessionCookie, d as discoverJmapSession, s as setSessionCookie } from '../../_/session.mjs';
-import { r as resolveAccessToken, J as JmapClient } from '../../_/client.mjs';
+import { d as defineEventHandler, q as requireSession, n as deleteSessionById, o as clearSessionCookie, c as createError, t as updateSessionById } from '../../nitro/nitro.mjs';
+import { r as resolveAccessTokenForSession, a as JmapError, d as discoverJmapSession, J as JmapClient } from '../../_/client.mjs';
 import { g as getIdentities } from '../../_/identity.mjs';
 import 'node:http';
 import 'node:https';
@@ -23,13 +22,15 @@ import 'node:url';
 import '../../_/oauth.mjs';
 
 const session_get = defineEventHandler(async (event) => {
-  const session = requireSession(event);
-  const config = useRuntimeConfig();
+  var _a;
+  const session = await requireSession(event);
   let { username, displayName, email } = session;
+  let accessToken = session.tokens.accessToken;
   try {
-    await resolveAccessToken(session.tokens, event);
+    accessToken = await resolveAccessTokenForSession(session.sid);
   } catch (err) {
     if (err instanceof JmapError && (err.type === "authenticationFailed" || err.status === 401)) {
+      await deleteSessionById(session.sid);
       clearSessionCookie(event);
       throw createError({
         statusCode: 401,
@@ -37,33 +38,33 @@ const session_get = defineEventHandler(async (event) => {
       });
     }
   }
-  const needsHeal = !(displayName == null ? void 0 : displayName.trim()) || !(email == null ? void 0 : email.trim()) || username === "unknown";
+  const needsHeal = !(displayName == null ? void 0 : displayName.trim()) || !(email == null ? void 0 : email.trim()) || username === "unknown" || username === "user" || username.startsWith("acct:");
   if (needsHeal) {
     try {
-      const accessToken = await resolveAccessToken(session.tokens, event);
-      const jmapSession = await discoverJmapSession(accessToken, username);
+      const jmapSession = await discoverJmapSession(accessToken, session.sid);
       const client = new JmapClient(jmapSession.apiUrl, accessToken);
       const identities = await getIdentities(client, jmapSession.accountId);
-      const identity = identities[0];
-      if (identity) {
-        username = identity.email || username;
-        displayName = (identity.name || identity.email || username).trim();
-        email = identity.email || email;
-        const fresh = requireSession(event);
-        setSessionCookie(event, {
-          ...fresh,
+      const identity = email ? (_a = identities.find((i) => {
+        var _a2;
+        return ((_a2 = i.email) == null ? void 0 : _a2.toLowerCase()) === email.toLowerCase();
+      })) != null ? _a : identities[0] : identities[0];
+      if (identity == null ? void 0 : identity.email) {
+        username = identity.email;
+        displayName = (identity.name || identity.email).trim() || identity.email;
+        email = identity.email;
+        await updateSessionById(session.sid, {
           username,
           displayName,
           email
-        }, config.sessionSecret);
+        });
       }
     } catch {
     }
   }
   return {
-    username: username || "user",
-    displayName: (displayName || username || "User").trim(),
-    email: (email || username || "").trim()
+    username: username || email || "user",
+    displayName: (displayName || email || username || "User").trim(),
+    email: (email || "").trim()
   };
 });
 

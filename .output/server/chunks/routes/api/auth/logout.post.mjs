@@ -1,5 +1,4 @@
-import { d as defineEventHandler } from '../../../nitro/nitro.mjs';
-import { g as getSession, i as invalidateJmapSession, c as clearSessionCookie } from '../../../_/session.mjs';
+import { d as defineEventHandler, m as readVerifiedSessionId, n as deleteSessionById, o as clearSessionCookie } from '../../../nitro/nitro.mjs';
 import 'node:http';
 import 'node:https';
 import 'node:crypto';
@@ -20,9 +19,9 @@ import 'node:path';
 import 'node:url';
 
 const logout_post = defineEventHandler(async (event) => {
-  const session = getSession(event);
-  if (session) {
-    await invalidateJmapSession(session.username);
+  const sid = readVerifiedSessionId(event);
+  if (sid) {
+    await deleteSessionById(sid);
   }
   clearSessionCookie(event);
   return { ok: true };
