@@ -1,14 +1,17 @@
 import { JmapError, extractJmapError } from '../../utils/jmap-error'
-import type { H3Event } from 'h3'
 import type { OAuthTokens } from '../../../shared/types'
-import { isTokenExpired, refreshAccessToken } from '../stalwart/oauth'
-import { refreshSessionTokens } from '../../utils/auth'
+import { isTokenExpired, refreshAccessToken, discoverOAuthMetadata } from '../stalwart/oauth'
+import { getSessionById, refreshSessionTokens } from '../../utils/auth'
 
 const JMAP_USING = [
   'urn:ietf:params:jmap:core',
   'urn:ietf:params:jmap:mail',
   'urn:ietf:params:jmap:submission',
 ]
+
+// Single-flight refresh lock keyed by server session ID (sid).
+// Prevents concurrent HTTP + WebSocket requests from racing on rotated refresh tokens.
+const refreshInFlight = new Map<string, Promise<OAuthTokens>>()
 
 export interface JmapResponse {
   methodResponses: [string, Record<string, unknown>, string][]
@@ -17,10 +20,7 @@ export interface JmapResponse {
 
 /**
  * Core JMAP HTTP transport layer.
- *
  * Uses Bearer token auth (OAuth 2.0) — never Basic Auth.
- * Automatically refreshes an expired access token and updates
- * the session cookie before retrying.
  */
 export class JmapClient {
   constructor(
@@ -47,7 +47,8 @@ export class JmapClient {
       })
     }
     catch (err: unknown) {
-      const status = (err as { response?: { status?: number } })?.response?.status
+      const status = (err as { response?: { status?: number }; statusCode?: number })?.response?.status
+        ?? (err as { statusCode?: number })?.statusCode
       if (status === 401) {
         throw new JmapError('authenticationFailed', 'Token invalid or expired', undefined, 401)
       }
@@ -71,68 +72,106 @@ export class JmapClient {
 }
 
 /**
- * Returns a valid access token, refreshing + persisting if expired.
+ * Returns a valid access token for the given session ID.
+ * Uses single-flight locking so parallel HTTP + WS requests share one token refresh
+ * and never overwrite/invalidate rotated refresh tokens.
  */
+export async function resolveAccessTokenForSession(sid: string): Promise<string> {
+  const current = await getSessionById(sid)
+  if (!current) {
+    throw new JmapError('authenticationFailed', 'Session expired — please sign in again', undefined, 401)
+  }
+
+  if (!isTokenExpired(current.tokens)) {
+    return current.tokens.accessToken
+  }
+
+  let promise = refreshInFlight.get(sid)
+  if (!promise) {
+    promise = (async () => {
+      // Re-check latest stored tokens in case another caller just finished refreshing
+      const latest = await getSessionById(sid)
+      if (!latest) {
+        throw new JmapError('authenticationFailed', 'Session expired — please sign in again', undefined, 401)
+      }
+      if (!isTokenExpired(latest.tokens)) {
+        return latest.tokens
+      }
+      if (!latest.tokens.refreshToken) {
+        throw new JmapError('authenticationFailed', 'Access token expired and no refresh token available', undefined, 401)
+      }
+
+      const config = useRuntimeConfig()
+      const metadata = await discoverOAuthMetadata(config.jmapBaseUrl)
+
+      try {
+        const refreshed = await refreshAccessToken({
+          tokenEndpoint: metadata.token_endpoint,
+          clientId:      config.oauthClientId,
+          clientSecret:  config.oauthClientSecret,
+          refreshToken:  latest.tokens.refreshToken,
+        })
+        await refreshSessionTokens(sid, refreshed)
+        return refreshed
+      }
+      catch (err: unknown) {
+        const errObj = err as { statusCode?: number; status?: number; response?: { status?: number } }
+        const code = errObj?.statusCode ?? errObj?.status ?? errObj?.response?.status
+        if (code === 400 || code === 401) {
+          throw new JmapError(
+            'authenticationFailed',
+            'Refresh token rejected — please sign in again',
+            undefined,
+            401,
+          )
+        }
+        throw err
+      }
+    })().finally(() => {
+      refreshInFlight.delete(sid)
+    })
+
+    refreshInFlight.set(sid, promise)
+  }
+
+  const tokens = await promise
+  return tokens.accessToken
+}
+
+/** Backwards-compatible wrapper for callers passing tokens without a session ID. */
 export async function resolveAccessToken(
   tokens: OAuthTokens,
-  event?: H3Event,
+  sid?: string,
 ): Promise<string> {
+  if (sid) return resolveAccessTokenForSession(sid)
   if (!isTokenExpired(tokens)) return tokens.accessToken
-
   if (!tokens.refreshToken) {
     throw new JmapError('authenticationFailed', 'Access token expired and no refresh token available', undefined, 401)
   }
-
   const config = useRuntimeConfig()
-  const { discoverOAuthMetadata } = await import('../stalwart/oauth')
   const metadata = await discoverOAuthMetadata(config.jmapBaseUrl)
-
-  try {
-    const refreshed = await refreshAccessToken({
-      tokenEndpoint: metadata.token_endpoint,
-      clientId:      config.oauthClientId,
-      clientSecret:  config.oauthClientSecret,
-      refreshToken:  tokens.refreshToken,
-    })
-
-    if (event) {
-      refreshSessionTokens(event, refreshed)
-    }
-
-    // Keep in-memory tokens in sync for callers that still hold the old object
-    tokens.accessToken  = refreshed.accessToken
-    tokens.refreshToken = refreshed.refreshToken
-    tokens.expiresAt    = refreshed.expiresAt
-    tokens.tokenType    = refreshed.tokenType
-    tokens.scope        = refreshed.scope
-
-    return refreshed.accessToken
-  }
-  catch (err: unknown) {
-    const status = (err as { statusCode?: number; status?: number; response?: { status?: number } })
-    const code = status.statusCode ?? status.status ?? status.response?.status
-    if (code === 400 || code === 401) {
-      throw new JmapError(
-        'authenticationFailed',
-        'Refresh token rejected — please sign in again',
-        undefined,
-        401,
-      )
-    }
-    throw err
-  }
+  const refreshed = await refreshAccessToken({
+    tokenEndpoint: metadata.token_endpoint,
+    clientId:      config.oauthClientId,
+    clientSecret:  config.oauthClientSecret,
+    refreshToken:  tokens.refreshToken,
+  })
+  tokens.accessToken  = refreshed.accessToken
+  tokens.refreshToken = refreshed.refreshToken
+  tokens.expiresAt    = refreshed.expiresAt
+  tokens.tokenType    = refreshed.tokenType
+  tokens.scope        = refreshed.scope
+  return refreshed.accessToken
 }
 
 /**
- * Factory — builds a JmapClient from the session's OAuth tokens.
- * If the access token is expired it refreshes it first and updates
- * the session cookie in-place so the new token persists.
+ * Factory — builds a JmapClient from a validated session ID.
  */
 export async function createJmapClient(
   tokens: OAuthTokens,
   apiUrl: string,
-  event?: H3Event,
+  sid?: string,
 ): Promise<JmapClient> {
-  const accessToken = await resolveAccessToken(tokens, event)
+  const accessToken = await resolveAccessToken(tokens, sid)
   return new JmapClient(apiUrl, accessToken)
 }

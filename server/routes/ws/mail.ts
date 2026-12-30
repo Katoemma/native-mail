@@ -1,74 +1,50 @@
 /**
  * WebSocket BFF proxy — /ws/mail
  *
- * Browser connects here (authenticated via session cookie).
- * Server opens a connection to Stalwart's JMAP WebSocket using the
- * user's OAuth Bearer token, then relays StateChange push events
- * back to the browser.
+ * Browser connects here (authenticated via opaque signed session cookie).
+ * Server resolves the session server-side, refreshes the OAuth token via
+ * the shared single-flight lock (so WS never races with HTTP calls), and
+ * proxies StateChange push events back to the browser.
  *
  * Security boundary: OAuth tokens never reach the browser.
- *
- * Confirmed Stalwart endpoint (from /.well-known/jmap):
- *   wss://mail.katoemma.website/jmap/ws
- *
- * JMAP WebSocket protocol (RFC 8887):
- *   - Send WebSocketPushEnable to subscribe to state changes
- *   - Receive StateChange objects when email/mailbox state changes
  */
 
-import { decodeSession } from '../../utils/auth'
+import {
+  readVerifiedSessionIdFromCookieHeader,
+  getSessionById,
+} from '../../utils/auth'
 import { discoverJmapSession } from '../../services/jmap/session'
-import { isTokenExpired, refreshAccessToken, discoverOAuthMetadata } from '../../services/stalwart/oauth'
+import { resolveAccessTokenForSession } from '../../services/jmap/client'
 
 // Map of peer.id → Stalwart WebSocket
 const stalwartConnections = new Map<string, import('ws').WebSocket>()
-
-// ── Extract session from raw WebSocket upgrade request ────────────────────────
-// peer.request is a standard Request object (not H3Event), so we read
-// the Cookie header directly.
-function getSessionFromRequest(request: Request) {
-  const config     = useRuntimeConfig()
-  const cookieHeader = request.headers.get('cookie') ?? ''
-  const match        = cookieHeader.match(/(?:^|;\s*)nm_session=([^;]+)/)
-  if (!match) return null
-  return decodeSession(decodeURIComponent(match[1]), config.sessionSecret)
-}
 
 export default defineWebSocketHandler({
 
   async open(peer) {
     // ── Auth ──────────────────────────────────────────────────────────────
-    const session = getSessionFromRequest(peer.request as unknown as Request)
-    if (!session) {
+    const request = peer.request as unknown as Request
+    const cookieHeader = request.headers.get('cookie') ?? ''
+    const sid = readVerifiedSessionIdFromCookieHeader(cookieHeader)
+    if (!sid) {
       peer.send(JSON.stringify({ type: 'error', message: 'Unauthorised' }))
       peer.close()
       return
     }
 
-    const { username } = session
-    let accessToken = session.tokens.accessToken
+    const session = await getSessionById(sid)
+    if (!session) {
+      peer.send(JSON.stringify({ type: 'error', message: 'Session expired' }))
+      peer.close()
+      return
+    }
 
-    // Refresh expired access token before opening Stalwart WS
-    // (HTTP routes do this via createJmapClient; WS has no H3Event to persist).
+    const { username } = session
+
+    // ── Refresh via shared single-flight lock (persists to server store) ──
+    let accessToken: string
     try {
-      if (isTokenExpired(session.tokens)) {
-        if (!session.tokens.refreshToken) {
-          peer.send(JSON.stringify({ type: 'error', message: 'Session expired' }))
-          peer.close()
-          return
-        }
-        const config = useRuntimeConfig()
-        const metadata = await discoverOAuthMetadata(config.jmapBaseUrl)
-        const refreshed = await refreshAccessToken({
-          tokenEndpoint: metadata.token_endpoint,
-          clientId:      config.oauthClientId,
-          clientSecret:  config.oauthClientSecret,
-          refreshToken:  session.tokens.refreshToken,
-        })
-        accessToken = refreshed.accessToken
-        // Note: WS upgrade can't easily rewrite the httpOnly cookie here.
-        // HTTP routes refresh + persist; this keeps the live socket alive.
-      }
+      accessToken = await resolveAccessTokenForSession(sid)
     }
     catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -77,12 +53,11 @@ export default defineWebSocketHandler({
       return
     }
 
-    // ── Get the confirmed JMAP WebSocket URL from session discovery ────────
+    // ── Get the JMAP WebSocket URL scoped strictly to this sid ────────────
     let wsUrl: string
     try {
-      const jmapSession = await discoverJmapSession(accessToken, username)
+      const jmapSession = await discoverJmapSession(accessToken, sid)
 
-      // Read from capabilities if present, otherwise build from apiUrl
       const wsCap = jmapSession.capabilities?.['urn:ietf:params:jmap:websocket'] as
         | { url?: string }
         | undefined
@@ -100,25 +75,22 @@ export default defineWebSocketHandler({
     }
 
     // ── Connect to Stalwart JMAP WebSocket (server-side) ──────────────────
-    // Use the 'ws' package which is available in Node.js / Nitro and
-    // supports custom headers for Bearer auth.
     try {
       const { WebSocket: NodeWS } = await import('ws')
 
       const stalwartWs = new NodeWS(wsUrl, ['jmap'], {
         headers: {
-          'Authorization': `Bearer ${accessToken}`,
+          Authorization: `Bearer ${accessToken}`,
         },
       })
 
       stalwartConnections.set(peer.id, stalwartWs)
 
       stalwartWs.on('open', () => {
-        // Subscribe to Email + Mailbox state change notifications
         stalwartWs.send(JSON.stringify({
-          '@type':    'WebSocketPushEnable',
-          dataTypes:  null,   // null = all types; or ['Email','Mailbox','EmailSubmission']
-          pushState:  null,
+          '@type':   'WebSocketPushEnable',
+          dataTypes: null,
+          pushState: null,
         }))
         peer.send(JSON.stringify({ type: 'connected' }))
       })
@@ -129,7 +101,6 @@ export default defineWebSocketHandler({
           const msg  = JSON.parse(text)
 
           if (msg['@type'] === 'StateChange') {
-            // Only relay StateChange — not raw JMAP responses
             peer.send(JSON.stringify({
               type:    'StateChange',
               changed: msg.changed ?? {},

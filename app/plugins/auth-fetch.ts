@@ -21,6 +21,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       const sessionStore = useSessionStore()
       if (!sessionStore.loggedIn && !sessionStore.initialized) return
 
+      const { resetUserDataStores } = await import('~/stores/session')
+      resetUserDataStores()
       sessionStore.$reset()
       sessionStore.initialized = true
 

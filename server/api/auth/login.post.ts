@@ -2,8 +2,9 @@
  * POST /api/auth/login
  *
  * Email + password on our form. The BFF forwards them to Stalwart
- * POST /api/auth, exchanges the authorization code, and sets the session cookie.
- * The password is not stored.
+ * POST /api/auth, exchanges the authorization code, and creates an
+ * isolated server-side session bound to a new signed cookie.
+ * The password is never stored.
  */
 import { loginWithPassword } from '../../services/stalwart/oauth'
 import { establishSession } from '../../utils/establish-session'
@@ -33,10 +34,14 @@ export default defineEventHandler(async (event) => {
       mfaToken: otp || undefined,
     })
   }
-  catch {
+  catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[auth/login] Upstream login error:', message)
     throw createError({
       statusCode: 502,
-      statusMessage: 'Could not reach the mail server',
+      statusMessage: message && message.length < 180
+        ? `Mail server sign-in error: ${message}`
+        : 'Could not reach the mail server',
     })
   }
 
@@ -48,6 +53,13 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  if (result.kind === 'misconfigured') {
+    throw createError({
+      statusCode: 502,
+      statusMessage: result.reason,
+    })
+  }
+
   if (result.kind === 'invalid') {
     throw createError({
       statusCode: 401,
@@ -55,6 +67,6 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  await establishSession(event, result.tokens)
+  await establishSession(event, result.tokens, email)
   return { ok: true }
 })

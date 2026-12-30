@@ -1,31 +1,44 @@
 import type { JmapSession } from '../../../shared/types'
 import { JmapError } from '../../utils/jmap-error'
+import { getSessionById, updateSessionById } from '../../utils/auth'
+
+const JMAP_SESSION_TTL_MS = 10 * 60 * 1000 // 10 minutes
 
 /**
  * Discovers the JMAP session from /.well-known/jmap using a Bearer token.
  *
- * Results are cached in Nitro's in-memory storage keyed by username.
+ * Caching is STRICTLY scoped to a unique server session ID (sid) with a TTL —
+ * never keyed by a shared string like "_login_" or mutable username.
+ * When `sessionId` is omitted (e.g. during login), discovery always hits Stalwart fresh.
  */
 export async function discoverJmapSession(
   accessToken: string,
-  username: string,
+  sessionId?: string,
 ): Promise<JmapSession> {
-  const storage    = useStorage('session-cache')
-  const cacheKey   = `jmap-session:${username}`
-  const cached     = await storage.getItem<JmapSession>(cacheKey)
-  if (cached) return cached
+  if (sessionId) {
+    const existing = await getSessionById(sessionId)
+    if (
+      existing?.jmapSession
+      && existing.jmapSessionCachedAt
+      && Date.now() - existing.jmapSessionCachedAt < JMAP_SESSION_TTL_MS
+    ) {
+      return existing.jmapSession
+    }
+  }
 
-  const config         = useRuntimeConfig()
-  const discoveryUrl   = `${config.jmapBaseUrl}/.well-known/jmap`
+  const config       = useRuntimeConfig()
+  const baseUrl      = config.jmapBaseUrl.replace(/\/+$/, '')
+  const discoveryUrl = `${baseUrl}/.well-known/jmap`
 
   let raw: unknown
   try {
     raw = await $fetch<unknown>(discoveryUrl, {
-      headers: { 'Authorization': `Bearer ${accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     })
   }
   catch (err: unknown) {
-    const status = (err as { response?: { status?: number } })?.response?.status
+    const status = (err as { response?: { status?: number }; statusCode?: number })?.response?.status
+      ?? (err as { statusCode?: number })?.statusCode
     if (status === 401) {
       throw new JmapError('authenticationFailed', 'Bearer token rejected by Stalwart', undefined, 401)
     }
@@ -47,21 +60,22 @@ export async function discoverJmapSession(
   }
 
   const session: JmapSession = {
-    apiUrl:         data.apiUrl         ?? `${config.jmapBaseUrl}/jmap/`,
-    uploadUrl:      data.uploadUrl      ?? `${config.jmapBaseUrl}/jmap/upload/{accountId}/`,
-    downloadUrl:    data.downloadUrl    ?? `${config.jmapBaseUrl}/jmap/download/{accountId}/{blobId}/{name}`,
-    eventSourceUrl: data.eventSourceUrl ?? `${config.jmapBaseUrl}/jmap/eventsource/`,
+    apiUrl:         data.apiUrl         ?? `${baseUrl}/jmap/`,
+    uploadUrl:      data.uploadUrl      ?? `${baseUrl}/jmap/upload/{accountId}/`,
+    downloadUrl:    data.downloadUrl    ?? `${baseUrl}/jmap/download/{accountId}/{blobId}/{name}`,
+    eventSourceUrl: data.eventSourceUrl ?? `${baseUrl}/jmap/eventsource/`,
     accountId,
     capabilities: data.capabilities ?? {},
   }
 
-  await storage.setItem(cacheKey, session)
-  return session
-}
+  if (sessionId) {
+    await updateSessionById(sessionId, {
+      jmapSession: session,
+      jmapSessionCachedAt: Date.now(),
+    })
+  }
 
-export async function invalidateJmapSession(username: string): Promise<void> {
-  const storage = useStorage('session-cache')
-  await storage.removeItem(`jmap-session:${username}`)
+  return session
 }
 
 export function buildDownloadUrl(session: JmapSession, blobId: string, name: string): string {

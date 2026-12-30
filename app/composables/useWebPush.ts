@@ -6,8 +6,8 @@
  */
 
 const DEVICE_KEY = 'nm_push_device_client_id'
-const SUB_ID_KEY = 'nm_jmap_push_subscription_id'
-const OPT_OUT_KEY = 'nm_push_opt_out'
+const SUB_ID_KEY_PREFIX = 'nm_jmap_push_subscription_id:'
+const OPT_OUT_KEY_PREFIX = 'nm_push_opt_out:'
 
 export type WebPushStatus = 'unsupported' | 'denied' | 'default' | 'enabled' | 'disabled'
 
@@ -20,6 +20,25 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return out
 }
 
+function resolveUserScope(explicit?: string): string {
+  if (explicit) return explicit.toLowerCase()
+  try {
+    const store = useSessionStore()
+    return (store.username || store.email || '').toLowerCase() || 'anonymous'
+  }
+  catch {
+    return 'anonymous'
+  }
+}
+
+function subIdKey(userScope?: string): string {
+  return `${SUB_ID_KEY_PREFIX}${resolveUserScope(userScope)}`
+}
+
+function optOutKey(userScope?: string): string {
+  return `${OPT_OUT_KEY_PREFIX}${resolveUserScope(userScope)}`
+}
+
 function getOrCreateDeviceClientId(): string {
   if (!import.meta.client) return 'native-mail-ssr'
   let id = localStorage.getItem(DEVICE_KEY)
@@ -30,39 +49,41 @@ function getOrCreateDeviceClientId(): string {
   return id
 }
 
-function storedSubId(): string | null {
+function storedSubId(userScope?: string): string | null {
   if (!import.meta.client) return null
-  return localStorage.getItem(SUB_ID_KEY)
+  return localStorage.getItem(subIdKey(userScope))
 }
 
-function setStoredSubId(id: string | null) {
+function setStoredSubId(id: string | null, userScope?: string) {
   if (!import.meta.client) return
-  if (id) localStorage.setItem(SUB_ID_KEY, id)
-  else localStorage.removeItem(SUB_ID_KEY)
+  const key = subIdKey(userScope)
+  if (id) localStorage.setItem(key, id)
+  else localStorage.removeItem(key)
 }
 
-function isOptedOut(): boolean {
+function isOptedOut(userScope?: string): boolean {
   if (!import.meta.client) return false
-  return localStorage.getItem(OPT_OUT_KEY) === '1'
+  return localStorage.getItem(optOutKey(userScope)) === '1'
 }
 
-function setOptedOut(optedOut: boolean) {
+function setOptedOut(optedOut: boolean, userScope?: string) {
   if (!import.meta.client) return
-  if (optedOut) localStorage.setItem(OPT_OUT_KEY, '1')
-  else localStorage.removeItem(OPT_OUT_KEY)
+  const key = optOutKey(userScope)
+  if (optedOut) localStorage.setItem(key, '1')
+  else localStorage.removeItem(key)
 }
 
 /** Best-effort: destroy JMAP + browser push subscription (safe outside setup). */
-export async function teardownWebPush(): Promise<void> {
+export async function teardownWebPush(userScope?: string): Promise<void> {
   if (!import.meta.client) return
-  const id = storedSubId()
+  const id = storedSubId(userScope)
   if (id) {
     await $fetch('/api/push/subscribe', {
       method: 'DELETE',
       query: { id },
     }).catch(() => {})
   }
-  setStoredSubId(null)
+  setStoredSubId(null, userScope)
   if ('serviceWorker' in navigator) {
     const reg = await navigator.serviceWorker.ready.catch(() => null)
     const sub = await reg?.pushManager.getSubscription()

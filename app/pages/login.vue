@@ -38,7 +38,9 @@ async function onSubmit() {
 
 onMounted(async () => {
   requestAnimationFrame(() => { ready.value = true })
-  await sessionStore.fetchSession()
+  if (!sessionStore.initialized) {
+    await sessionStore.fetchSession()
+  }
   if (sessionStore.loggedIn) await navigateTo('/mail/inbox')
 })
 </script>

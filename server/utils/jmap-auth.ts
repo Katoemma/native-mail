@@ -1,16 +1,15 @@
 /**
  * Authenticated JMAP context for API routes.
  *
- * Always refreshes the OAuth access token *before* talking to Stalwart,
- * then discovers the JMAP session with a valid Bearer token.
- * Auth failures clear the Nuxt session cookie and return HTTP 401 so the
- * client can send the user back to login.
+ * Refreshes the OAuth access token via a per-session single-flight lock,
+ * then discovers the JMAP session strictly scoped to the user's sid.
+ * Auth failures revoke the server-side session + clear the cookie and return 401.
  */
 import type { H3Event } from 'h3'
 import type { JmapSession } from '../../shared/types'
-import { requireSession, clearSessionCookie, type SessionData } from './auth'
+import { requireSession, clearSessionCookie, deleteSessionById, type SessionData } from './auth'
 import { discoverJmapSession } from '../services/jmap/session'
-import { JmapClient, resolveAccessToken } from '../services/jmap/client'
+import { JmapClient, resolveAccessTokenForSession } from '../services/jmap/client'
 import { JmapError, jmapErrorToStatus } from './jmap-error'
 
 export interface JmapContext {
@@ -21,14 +20,14 @@ export interface JmapContext {
 }
 
 export async function useJmap(event: H3Event): Promise<JmapContext> {
-  const session = requireSession(event)
+  const session = await requireSession(event)
 
   try {
-    // 1. Refresh access token if needed (and persist into the session cookie)
-    const accessToken = await resolveAccessToken(session.tokens, event)
+    // 1. Refresh access token with single-flight lock keyed by session.sid
+    const accessToken = await resolveAccessTokenForSession(session.sid)
 
-    // 2. Discover JMAP endpoints with a *valid* token (not the stale one)
-    const jmapSession = await discoverJmapSession(accessToken, session.username)
+    // 2. Discover JMAP endpoints scoped strictly to this session.sid
+    const jmapSession = await discoverJmapSession(accessToken, session.sid)
 
     // 3. Client ready for JMAP method calls
     const client = new JmapClient(jmapSession.apiUrl, accessToken)
@@ -36,11 +35,11 @@ export async function useJmap(event: H3Event): Promise<JmapContext> {
     return { session, jmapSession, client, accessToken }
   }
   catch (err: unknown) {
-    throw handleJmapAuthError(event, err)
+    throw await handleJmapAuthError(event, err, session.sid)
   }
 }
 
-/** Run a JMAP-backed handler; maps auth failures to 401 + cleared cookie. */
+/** Run a JMAP-backed handler; maps auth failures to 401 + cleared session. */
 export async function withJmap<T>(
   event: H3Event,
   fn: (ctx: JmapContext) => Promise<T>,
@@ -50,17 +49,18 @@ export async function withJmap<T>(
     return await fn(ctx)
   }
   catch (err: unknown) {
-    throw handleJmapAuthError(event, err)
+    throw await handleJmapAuthError(event, err, ctx.session.sid)
   }
 }
 
-/** Convert JmapError / refresh failures into H3 errors; clear cookie on auth loss. */
-export function handleJmapAuthError(event: H3Event, err: unknown): never {
+/** Convert JmapError / refresh failures into H3 errors; revoke session on auth loss. */
+export async function handleJmapAuthError(event: H3Event, err: unknown, sid?: string): Promise<never> {
   // Already an H3 error (e.g. createError 404 from a route) — pass through
   if (isH3Error(err)) throw err
 
   if (err instanceof JmapError) {
     if (err.type === 'authenticationFailed' || err.status === 401) {
+      if (sid) await deleteSessionById(sid)
       clearSessionCookie(event)
       throw createError({
         statusCode: 401,
@@ -75,8 +75,9 @@ export function handleJmapAuthError(event: H3Event, err: unknown): never {
 
   // Fetch/ofetch errors from token refresh
   const status = (err as { statusCode?: number; status?: number; response?: { status?: number } })
-  const code = status.statusCode ?? status.status ?? status.response?.status
+  const code = status?.statusCode ?? status?.status ?? status?.response?.status
   if (code === 401 || code === 400) {
+    if (sid) await deleteSessionById(sid)
     clearSessionCookie(event)
     throw createError({
       statusCode: 401,

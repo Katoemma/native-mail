@@ -243,11 +243,16 @@ export type PasswordLoginResult =
   | { kind: 'tokens'; tokens: OAuthTokens }
   | { kind: 'mfa' }
   | { kind: 'invalid' }
+  | { kind: 'misconfigured'; reason: string }
 
 interface AuthCodeLoginResponse {
   type?: string
   clientCode?: string
   client_code?: string
+  state?: string
+  error?: string
+  error_description?: string
+  message?: string
 }
 
 export async function loginWithPassword(params: {
@@ -261,11 +266,12 @@ export async function loginWithPassword(params: {
   /** Present when a previous attempt returned mfaRequired */
   mfaToken?: string
 }): Promise<PasswordLoginResult> {
-  const metadata = await discoverOAuthMetadata(params.baseUrl)
+  const cleanBaseUrl = params.baseUrl.replace(/\/+$/, '')
+  const metadata = await discoverOAuthMetadata(cleanBaseUrl)
   const pkce = generatePkceChallenge()
   const state = generateState()
 
-  const authUrl = new URL('/api/auth', params.baseUrl.endsWith('/') ? params.baseUrl : `${params.baseUrl}/`)
+  const authUrl = new URL('/api/auth', `${cleanBaseUrl}/`)
 
   let raw: AuthCodeLoginResponse
   try {
@@ -290,23 +296,57 @@ export async function loginWithPassword(params: {
     const status = (err as { statusCode?: number; response?: { status?: number } })?.statusCode
       ?? (err as { response?: { status?: number } })?.response?.status
     if (status === 401 || status === 403) return { kind: 'invalid' }
+    if (status === 404) {
+      return {
+        kind: 'misconfigured',
+        reason: 'Mail server /api/auth endpoint was not found — check JMAP_BASE_URL or use OAuth redirect sign-in',
+      }
+    }
     throw err
   }
 
   if (raw?.type === 'mfaRequired') return { kind: 'mfa' }
-  if (raw?.type === 'failure' || raw?.type !== 'authenticated') return { kind: 'invalid' }
+  if (raw?.type === 'failure') return { kind: 'invalid' }
+  if (raw?.type !== 'authenticated') {
+    const detail = raw?.error_description || raw?.error || raw?.message || raw?.type || 'unexpected response'
+    return {
+      kind: 'misconfigured',
+      reason: `Mail server rejected login request (${detail}). Check OAUTH_CLIENT_ID and OAUTH_REDIRECT_URI.`,
+    }
+  }
+
+  if (raw.state && raw.state !== state) {
+    return {
+      kind: 'misconfigured',
+      reason: 'Mail server returned a mismatched OAuth state parameter',
+    }
+  }
 
   const code = raw.clientCode || raw.client_code
-  if (!code) return { kind: 'invalid' }
+  if (!code) {
+    return {
+      kind: 'misconfigured',
+      reason: 'Mail server authenticated credentials but did not issue an authorization code',
+    }
+  }
 
-  const tokens = await exchangeCodeForTokens({
-    tokenEndpoint: metadata.token_endpoint,
-    clientId: params.clientId,
-    clientSecret: params.clientSecret,
-    redirectUri: params.redirectUri,
-    code,
-    codeVerifier: pkce.verifier,
-  })
-
-  return { kind: 'tokens', tokens }
+  try {
+    const tokens = await exchangeCodeForTokens({
+      tokenEndpoint: metadata.token_endpoint,
+      clientId: params.clientId,
+      clientSecret: params.clientSecret,
+      redirectUri: params.redirectUri,
+      code,
+      codeVerifier: pkce.verifier,
+    })
+    return { kind: 'tokens', tokens }
+  }
+  catch (err: unknown) {
+    const msg = (err as { data?: { error_description?: string; error?: string }; message?: string })
+    const detail = msg?.data?.error_description || msg?.data?.error || msg?.message || 'token exchange failed'
+    return {
+      kind: 'misconfigured',
+      reason: `OAuth token exchange failed (${detail}). Verify OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, and OAUTH_REDIRECT_URI.`,
+    }
+  }
 }
