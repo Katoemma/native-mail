@@ -110,7 +110,27 @@ function scopeCss(css: string, scope: string): string {
         continue
       }
 
-      // @media, @supports, @document — scope inner rules
+      // Drop sender dark-mode media queries — the email body is always light.
+      // Keeping them would let the OS dark mode override the sender's light colors.
+      if (kw === 'media') {
+        const brace = css.indexOf('{', i)
+        if (brace === -1) break
+        const query = css.slice(i, brace).toLowerCase()
+        const blockEnd = skipBlock(css, brace)
+        if (query.includes('prefers-color-scheme') && query.includes('dark')) {
+          // Drop this block entirely
+          i = blockEnd + 1
+          continue
+        }
+        // All other @media — scope inner rules and keep
+        const atruleHeader = css.slice(i, brace + 1)
+        const inner = css.slice(brace + 1, blockEnd)
+        out.push(atruleHeader + scopeCss(inner, scope) + '}')
+        i = blockEnd + 1
+        continue
+      }
+
+      // @supports, @document, etc. — scope inner rules
       const brace = css.indexOf('{', i)
       if (brace === -1) break
       const atruleHeader = css.slice(i, brace + 1)
