@@ -95,7 +95,10 @@ export interface MailMessage {
 /** Full email including rendered body — returned by GET /api/emails/:id */
 export interface MailMessageFull extends MailMessage {
   htmlBody: string | null
+  /** Decoded text/plain body (the plain alternative of a multipart message) */
   textBody: string | null
+  /** Decoded text/markdown body when the sender shipped one (rare but supported) */
+  markdownBody: string | null
   attachments: MailAttachment[]
   /** Raw headers map */
   headers: Record<string, string>

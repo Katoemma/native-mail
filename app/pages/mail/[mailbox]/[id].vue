@@ -61,7 +61,7 @@ function handleForward(id: string) {
   const e    = mailStore.emails[id]
   const full = mailStore.fullEmails[id]
   if (!e) return
-  composer.openForward({ id: e.id, threadId: e.threadId, subject: e.subject, body: full?.textBody ?? '' })
+  composer.openForward({ id: e.id, threadId: e.threadId, subject: e.subject, body: full?.textBody ?? full?.markdownBody ?? '' })
 }
 </script>
 

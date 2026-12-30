@@ -42,21 +42,3 @@ export function linkifyPlainText(text: string): string {
 
   return linked.replace(/\n/g, '<br>')
 }
-
-/** Ensure HTML email anchors open safely in a new tab. */
-export function enhanceHtmlLinks(html: string): string {
-  if (typeof DOMParser === 'undefined') return html
-  try {
-    const doc = new DOMParser().parseFromString(html, 'text/html')
-    doc.querySelectorAll('a[href]').forEach((a) => {
-      const href = a.getAttribute('href') ?? ''
-      if (href.startsWith('#') || href.startsWith('javascript:')) return
-      a.setAttribute('target', '_blank')
-      a.setAttribute('rel', 'noopener noreferrer')
-    })
-    return doc.body.innerHTML
-  }
-  catch {
-    return html
-  }
-}

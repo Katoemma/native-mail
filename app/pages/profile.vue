@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import type { Identity } from '../../shared/types'
+import { sanitizeEmailHtml } from '~/utils/email-render'
 const SIGNATURE_MAX = 2047
 
 const runtimeConfig = useRuntimeConfig()
@@ -133,7 +134,8 @@ const previewHtml = computed(() => {
       `<img src="${safe}" alt="" width="120" style="max-width:120px;height:auto;display:block;border:0;">`,
     )
   }
-  return parts.join('')
+  // Same sanitizer as message bodies — user input should never bypass it
+  return sanitizeEmailHtml(parts.join(''))
 })
 
 watch(logoUrl, () => { logoBroken.value = false })

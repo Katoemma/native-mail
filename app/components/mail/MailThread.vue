@@ -82,7 +82,7 @@ function doForward(email: MailMessage) {
     id: email.id,
     threadId: email.threadId,
     subject: email.subject,
-    body: full?.textBody ?? '',
+    body: full?.textBody ?? full?.markdownBody ?? '',
   })
 }
 </script>

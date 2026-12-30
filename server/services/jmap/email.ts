@@ -1,6 +1,6 @@
-import type { MailMessage, MailMessageFull, MailAttachment } from '../../../shared/types'
+import type { JmapSession, MailMessage, MailMessageFull, MailAttachment } from '../../../shared/types'
 import { JmapClient } from './client'
-import { buildClientDownloadUrl } from './attachment'
+import { buildClientDownloadUrl, downloadAttachment } from './attachment'
 
 // ---------------------------------------------------------------------------
 // Internal JMAP shapes
@@ -85,49 +85,180 @@ function normaliseList(raw: JmapEmailList): MailMessage {
   }
 }
 
-function normaliseFull(raw: JmapEmailFull): MailMessageFull {
+// ---------------------------------------------------------------------------
+// Body structure traversal — supports every inbound MIME layout
+//
+// Emails arrive as arbitrarily nested MIME trees:
+//   multipart/alternative  → pick the richest renderable leaf
+//   multipart/mixed        → text leaves + attachments
+//   multipart/related      → text leaf + cid:-referenced inline images
+//   message/rfc822         → forwarded message nested as sub-parts
+//
+// We walk the whole bodyStructure tree, collect every leaf, and select bodies
+// by MIME type rather than trusting htmlBody[0] / textBody[0].
+// ---------------------------------------------------------------------------
+
+interface BodyLeaf {
+  type: string
+  partId?: string
+  blobId?: string
+  cid?: string
+  name?: string
+  disposition?: string
+  charset?: string
+  size?: number
+}
+
+interface BodyContext {
+  bodyValues: Record<string, { value: string; isTruncated?: boolean }>
+  accessToken?: string
+  jmapSession?: JmapSession
+}
+
+/** Depth-first walk collecting every non-container leaf part. */
+function collectBodyLeaves(part: JmapBodyPart | null | undefined, out: BodyLeaf[]): void {
+  if (!part) return
+  const type = (part.type ?? '').toLowerCase()
+
+  if (part.subParts?.length) {
+    for (const sub of part.subParts) collectBodyLeaves(sub, out)
+    // Containers (multipart/*, message/*) carry no body of their own
+    if (type.startsWith('multipart/') || type.startsWith('message/')) return
+  }
+
+  if (!type && !part.partId && !part.blobId) return
+  out.push({
+    type,
+    partId: part.partId,
+    blobId: part.blobId,
+    cid: part.cid,
+    name: part.name,
+    disposition: part.disposition,
+    charset: part.charset,
+    size: part.size,
+  })
+}
+
+/** Bare cid value — senders may emit cid:<id> or cid:<id@host>. */
+function normalizeCid(cid: string): string {
+  return cid.replace(/^<|>$/g, '').trim().toLowerCase()
+}
+
+/**
+ * Resolve a leaf's decoded text. bodyValues entries can be truncated by
+ * maxBodyValueBytes; when they are (and the blob is addressable), fetch the
+ * full body straight from the server's blob store.
+ */
+async function resolveLeafValue(leaf: BodyLeaf, ctx: BodyContext): Promise<string | null> {
+  if (!leaf.partId) return null
+  const entry = ctx.bodyValues[leaf.partId]
+  if (!entry?.value) return null
+
+  const completeWithoutBlob
+    = !entry.isTruncated
+      || entry.value.length >= (leaf.size ?? Number.POSITIVE_INFINITY)
+  if (completeWithoutBlob) return entry.value
+
+  // Truncated — best-effort full fetch via the blob endpoint
+  if (!leaf.blobId || !ctx.accessToken || !ctx.jmapSession) return entry.value
+  if ((leaf.size ?? 0) > 10 * 1024 * 1024) return entry.value
+
+  try {
+    const { data } = await downloadAttachment(
+      ctx.accessToken,
+      ctx.jmapSession,
+      leaf.blobId,
+      leaf.name ?? 'body',
+    )
+    const charset = (leaf.charset ?? '').toLowerCase()
+    const decodable = ['utf-8', 'utf8', 'us-ascii', 'ascii', 'iso-8859-1', 'latin1']
+    return data.toString(decodable.includes(charset) ? charset : 'utf-8')
+  }
+  catch {
+    return entry.value
+  }
+}
+
+/** Point cid: references at our authenticated blob proxy so inline images render. */
+function rewriteCidImages(html: string, cidMap: Map<string, string>): string {
+  return html.replace(
+    /(src|background)\s*=\s*["']cid:([^"']+)["']/gi,
+    (match, attr: string, cid: string) => {
+      const url = cidMap.get(normalizeCid(cid))
+      return url ? `${attr}="${url}"` : match
+    },
+  )
+}
+
+/** Await all candidate leaves, then keep the longest non-empty value per role. */
+async function pickBestLeafValue(candidates: BodyLeaf[], ctx: BodyContext): Promise<string | null> {
+  if (!candidates.length) return null
+  const values = await Promise.all(candidates.map(l => resolveLeafValue(l, ctx)))
+  const present = values.filter((v): v is string => !!v && v.trim().length > 0)
+  if (!present.length) return null
+  return present.reduce((a, b) => (b.length > a.length ? b : a))
+}
+
+async function normaliseFull(
+  raw: JmapEmailFull,
+  opts?: { accessToken?: string; jmapSession?: JmapSession },
+): Promise<MailMessageFull> {
   const base = normaliseList(raw)
 
   // --- Body extraction ---
-  // JMAP body parts reference bodyValues via partId.
-  // Strategy:
-  //   1. Use textBody[0].partId / htmlBody[0].partId if present
-  //   2. Fall back to scanning all bodyValues for text/html content
-  //   3. Fall back to bodyStructure traversal
+  const leaves: BodyLeaf[] = []
+  collectBodyLeaves(raw.bodyStructure, leaves)
 
-  let textBody: string | null = null
-  let htmlBody: string | null = null
-
-  const bodyValues = raw.bodyValues ?? {}
-
-  // Primary: use the partId references from textBody / htmlBody arrays
-  const textPartId = raw.textBody?.[0]?.partId
-  const htmlPartId = raw.htmlBody?.[0]?.partId
-
-  if (textPartId && bodyValues[textPartId]?.value) {
-    textBody = bodyValues[textPartId].value
-  }
-  if (htmlPartId && bodyValues[htmlPartId]?.value) {
-    htmlBody = bodyValues[htmlPartId].value
-  }
-
-  // Fallback: scan all bodyValues — pick first text/plain and text/html
-  if (!textBody || !htmlBody) {
-    // Also check the body part types from textBody/htmlBody arrays
+  // Some servers omit bodyStructure; fall back to the typed body part arrays
+  if (!leaves.length) {
     for (const part of [...(raw.textBody ?? []), ...(raw.htmlBody ?? [])]) {
-      const val = part.partId ? bodyValues[part.partId] : null
+      collectBodyLeaves(part, leaves)
+    }
+  }
+
+  const bodyCtx: BodyContext = {
+    bodyValues: raw.bodyValues ?? {},
+    accessToken: opts?.accessToken,
+    jmapSession: opts?.jmapSession,
+  }
+
+  // Only body-like parts — never render an attachment part as the message
+  const bodyLeaves = leaves.filter(l => !l.disposition || l.disposition === 'inline')
+
+  let htmlBody: string | null = null
+  let textBody: string | null = null
+  let markdownBody: string | null = null
+  ;([htmlBody, textBody, markdownBody] = await Promise.all([
+    pickBestLeafValue(bodyLeaves.filter(l => l.type === 'text/html'), bodyCtx),
+    pickBestLeafValue(bodyLeaves.filter(l => l.type === 'text/plain'), bodyCtx),
+    pickBestLeafValue(
+      bodyLeaves.filter(l => l.type === 'text/markdown' || l.type === 'text/x-markdown'),
+      bodyCtx,
+    ),
+  ]))
+
+  // Last resort for servers that return neither bodyStructure nor typed arrays:
+  // take whatever decoded values exist.
+  if (!textBody && !htmlBody && !markdownBody) {
+    for (const val of Object.values(raw.bodyValues ?? {})) {
       if (val?.value) {
-        if (!htmlBody && part.type === 'text/html') htmlBody = val.value
-        if (!textBody && part.type === 'text/plain') textBody = val.value
+        if (!textBody) textBody = val.value
+        if (!htmlBody && /<\/?[a-z][\s\S]*>/i.test(val.value)) htmlBody = val.value
       }
     }
   }
 
-  // Last resort: just grab whatever is in bodyValues
-  if (!textBody && !htmlBody) {
-    for (const [, val] of Object.entries(bodyValues)) {
-      if (val?.value && !textBody) textBody = val.value
+  // --- Inline images (multipart/related) ---
+  let renderedHtml: string | null = htmlBody
+  if (renderedHtml) {
+    const cidMap = new Map<string, string>()
+    for (const leaf of leaves) {
+      if (leaf.cid && leaf.blobId && leaf.type.startsWith('image/')) {
+        const url = buildClientDownloadUrl(leaf.blobId, leaf.name ?? 'inline-image')
+        cidMap.set(normalizeCid(leaf.cid), `${url}&inline=1`)
+      }
     }
+    if (cidMap.size) renderedHtml = rewriteCidImages(renderedHtml, cidMap)
   }
 
   // --- Attachments ---
@@ -149,8 +280,9 @@ function normaliseFull(raw: JmapEmailFull): MailMessageFull {
 
   return {
     ...base,
-    htmlBody,
+    htmlBody: renderedHtml,
     textBody,
+    markdownBody,
     attachments,
     headers,
     inReplyTo:  headers['in-reply-to']  ?? null,
@@ -223,6 +355,7 @@ export async function getEmailFull(
   client: JmapClient,
   accountId: string,
   id: string,
+  opts?: { accessToken?: string; jmapSession?: JmapSession },
 ): Promise<MailMessageFull> {
   const response = await client.request([
     [
@@ -236,7 +369,7 @@ export async function getEmailFull(
         ],
         fetchTextBodyValues: true,
         fetchHTMLBodyValues: true,
-        maxBodyValueBytes: 256 * 1024,
+        maxBodyValueBytes: 1024 * 1024,
       },
       'email-full',
     ],
@@ -245,14 +378,7 @@ export async function getEmailFull(
   const raw = args.list?.[0]
   if (!raw) throw new Error(`Email ${id} not found`)
 
-  // Temporary debug — log the raw JMAP body parts from Stalwart
-  console.log('[getEmailFull] raw.textBody:', JSON.stringify(raw.textBody))
-  console.log('[getEmailFull] raw.htmlBody:', JSON.stringify(raw.htmlBody))
-  console.log('[getEmailFull] raw.bodyStructure type:', raw.bodyStructure?.type)
-  console.log('[getEmailFull] raw.bodyValues keys:', Object.keys(raw.bodyValues ?? {}))
-  console.log('[getEmailFull] raw.attachments count:', raw.attachments?.length ?? 0)
-
-  return normaliseFull(raw)
+  return normaliseFull(raw, opts)
 }
 
 export async function setEmailKeyword(
@@ -448,3 +574,4 @@ export async function getEmailChanges(
   }>(response, 'email-changes')
   return args
 }
+

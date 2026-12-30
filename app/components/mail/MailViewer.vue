@@ -20,7 +20,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import type { MailAttachment, MailMessageFull } from '../../../shared/types'
-import { enhanceHtmlLinks, linkifyPlainText } from '~/utils/linkify'
+import { linkifyPlainText } from '~/utils/linkify'
+import { sanitizeEmailHtml, renderMarkdownBody } from '~/utils/email-render'
 
 const props = withDefaults(defineProps<{
   emailId: string
@@ -289,7 +290,14 @@ const plainQuoteHtml = computed(() =>
 const safeHtmlBody = computed(() => {
   const html = email.value?.htmlBody
   if (!html) return ''
-  return enhanceHtmlLinks(html)
+  return sanitizeEmailHtml(html)
+})
+
+/** text/markdown alternative — rendered locally, sanitized before insertion */
+const markdownHtml = computed(() => {
+  const markdown = email.value?.markdownBody
+  if (!markdown || email.value?.htmlBody) return ''
+  return renderMarkdownBody(markdown)
 })
 
 const htmlHasQuote = computed(() => {
@@ -686,6 +694,15 @@ const otherAttachments = computed(() =>
                 {{ quoteExpanded ? 'Hide quoted text' : 'Show quoted text' }}
               </button>
             </template>
+
+            <!-- Markdown -->
+            <div
+              v-else-if="markdownHtml"
+              class="prose prose-sm dark:prose-invert w-full max-w-none text-foreground
+                     prose-a:text-primary prose-a:underline prose-a:underline-offset-2
+                     hover:prose-a:opacity-80 prose-img:rounded-xl prose-img:max-w-full"
+              v-html="markdownHtml"
+            />
 
             <!-- Plain text with quote split + linkified URLs -->
             <template v-else-if="plainParts">
