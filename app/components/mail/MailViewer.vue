@@ -678,7 +678,7 @@ const otherAttachments = computed(() =>
             <!-- HTML -->
             <template v-if="email.htmlBody">
               <div
-                class="prose prose-sm dark:prose-invert w-full max-w-none text-foreground
+                class="prose prose-sm w-full max-w-none text-foreground
                        prose-a:text-primary prose-a:underline prose-a:underline-offset-2
                        hover:prose-a:opacity-80 prose-img:rounded-xl prose-img:max-w-full"
                 :class="!quoteExpanded && htmlHasQuote && 'quote-collapsed'"
@@ -698,7 +698,7 @@ const otherAttachments = computed(() =>
             <!-- Markdown -->
             <div
               v-else-if="markdownHtml"
-              class="prose prose-sm dark:prose-invert w-full max-w-none text-foreground
+              class="prose prose-sm w-full max-w-none text-foreground
                      prose-a:text-primary prose-a:underline prose-a:underline-offset-2
                      hover:prose-a:opacity-80 prose-img:rounded-xl prose-img:max-w-full"
               v-html="markdownHtml"
@@ -882,6 +882,17 @@ const otherAttachments = computed(() =>
 .quote-collapsed :deep(#divRplyFwdMsg),
 .quote-collapsed :deep(.OutlookMessageHeader) {
   display: none;
+}
+
+/*
+ * Email bodies render in light mode regardless of the app's color scheme.
+ * Sender HTML has hardcoded colors — inverting them in dark mode produces
+ * white-on-white or dark-on-dark. This matches Gmail / Apple Mail behavior.
+ * color-scheme: light is enough; we don't set a background here — the
+ * sender's own CSS provides it.
+ */
+.email-body {
+  color-scheme: light;
 }
 
 .email-body :deep(img) {
