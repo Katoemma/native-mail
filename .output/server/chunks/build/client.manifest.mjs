@@ -48,7 +48,7 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "B5i9xdKj.js",
+    "file": "wZ5hg7-g.js",
     "name": "entry",
     "src": "../node_modules/nuxt/dist/app/entry.js",
     "isEntry": true,
@@ -60,14 +60,14 @@ const client_manifest = {
       "../node_modules/nuxt/dist/app/components/error-500.vue"
     ],
     "css": [
-      "entry.CwABd-Fr.css"
+      "entry.CmnDxL-V.css"
     ],
     "assets": [
       "logo.Cxl5AuRB.png"
     ]
   },
-  "entry.CwABd-Fr.css": {
-    "file": "entry.CwABd-Fr.css",
+  "entry.CmnDxL-V.css": {
+    "file": "entry.CmnDxL-V.css",
     "resourceType": "style",
     "prefetch": true,
     "preload": true
@@ -122,6 +122,32 @@ const client_manifest = {
       "_D7iuyzUd.js",
       "../node_modules/nuxt/dist/app/entry.js"
     ]
+  },
+  "_BUHg4EPY.js": {
+    "resourceType": "script",
+    "module": true,
+    "prefetch": true,
+    "preload": true,
+    "file": "BUHg4EPY.js",
+    "name": "MailThread",
+    "imports": [
+      "../node_modules/nuxt/dist/app/entry.js",
+      "_DvQywSiu.js",
+      "_D5YgajcN.js",
+      "_Bk382tBs.js",
+      "_N1dtEK_9.js",
+      "_D7iuyzUd.js",
+      "_BEGjZn11.js"
+    ],
+    "css": [
+      "MailThread.DzrcjiUS.css"
+    ]
+  },
+  "MailThread.DzrcjiUS.css": {
+    "file": "MailThread.DzrcjiUS.css",
+    "resourceType": "style",
+    "prefetch": true,
+    "preload": true
   },
   "_Bk382tBs.js": {
     "resourceType": "script",
@@ -188,20 +214,6 @@ const client_manifest = {
       "../node_modules/nuxt/dist/app/entry.js"
     ]
   },
-  "_DgoQAQea.js": {
-    "resourceType": "script",
-    "module": true,
-    "prefetch": true,
-    "preload": true,
-    "file": "DgoQAQea.js",
-    "name": "MailListItem",
-    "imports": [
-      "../node_modules/nuxt/dist/app/entry.js",
-      "_Dz7uCEqc.js",
-      "_DvQywSiu.js",
-      "_D7iuyzUd.js"
-    ]
-  },
   "_DvQywSiu.js": {
     "resourceType": "script",
     "module": true,
@@ -216,37 +228,34 @@ const client_manifest = {
       "_Bk382tBs.js"
     ]
   },
-  "_Dz7uCEqc.js": {
+  "_J0iziCMC.js": {
     "resourceType": "script",
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "Dz7uCEqc.js",
-    "name": "MailThread",
+    "file": "J0iziCMC.js",
+    "name": "MailListItem",
     "imports": [
       "../node_modules/nuxt/dist/app/entry.js",
+      "_BUHg4EPY.js",
       "_DvQywSiu.js",
-      "_D5YgajcN.js",
-      "_Bk382tBs.js",
-      "_D7iuyzUd.js",
-      "_BEGjZn11.js"
-    ],
-    "css": [
-      "MailThread.DocBDgXO.css"
+      "_D7iuyzUd.js"
     ]
   },
-  "MailThread.DocBDgXO.css": {
-    "file": "MailThread.DocBDgXO.css",
-    "resourceType": "style",
-    "prefetch": true,
-    "preload": true
-  },
-  "_MailThread.DocBDgXO.css": {
+  "_MailThread.DzrcjiUS.css": {
     "resourceType": "style",
     "prefetch": true,
     "preload": true,
-    "file": "MailThread.DocBDgXO.css",
-    "src": "_MailThread.DocBDgXO.css"
+    "file": "MailThread.DzrcjiUS.css",
+    "src": "_MailThread.DzrcjiUS.css"
+  },
+  "_N1dtEK_9.js": {
+    "resourceType": "script",
+    "module": true,
+    "prefetch": true,
+    "preload": true,
+    "file": "N1dtEK_9.js",
+    "name": "email-render"
   },
   "_kL20DjAr.js": {
     "resourceType": "script",
@@ -322,7 +331,7 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "BjFY3YrI.js",
+    "file": "BiWy5gUu.js",
     "name": "login",
     "src": "pages/login.vue",
     "isDynamicEntry": true,
@@ -334,11 +343,11 @@ const client_manifest = {
       "_Bk382tBs.js"
     ],
     "css": [
-      "login.BVPWcLUV.css"
+      "login.BLFvgCOt.css"
     ]
   },
-  "login.BVPWcLUV.css": {
-    "file": "login.BVPWcLUV.css",
+  "login.BLFvgCOt.css": {
+    "file": "login.BLFvgCOt.css",
     "resourceType": "style",
     "prefetch": true,
     "preload": true
@@ -348,20 +357,21 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "CpUJf7Bb.js",
+    "file": "CM3sGUTR.js",
     "name": "_mailbox_",
     "src": "pages/mail/[mailbox].vue",
     "isDynamicEntry": true,
     "imports": [
       "../node_modules/nuxt/dist/app/entry.js",
-      "_Dz7uCEqc.js",
-      "_DgoQAQea.js",
+      "_BUHg4EPY.js",
+      "_J0iziCMC.js",
       "_D7iuyzUd.js",
       "_BEGjZn11.js",
       "_DvQywSiu.js",
       "_CzZxSnpl.js",
       "_D5YgajcN.js",
-      "_Bk382tBs.js"
+      "_Bk382tBs.js",
+      "_N1dtEK_9.js"
     ]
   },
   "pages/mail/[mailbox]/[id].vue": {
@@ -369,17 +379,18 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "C1p6V-1k.js",
+    "file": "AW7k4gVL.js",
     "name": "_id_",
     "src": "pages/mail/[mailbox]/[id].vue",
     "isDynamicEntry": true,
     "imports": [
-      "_Dz7uCEqc.js",
+      "_BUHg4EPY.js",
       "../node_modules/nuxt/dist/app/entry.js",
       "_DvQywSiu.js",
       "_D7iuyzUd.js",
       "_D5YgajcN.js",
       "_Bk382tBs.js",
+      "_N1dtEK_9.js",
       "_BEGjZn11.js"
     ]
   },
@@ -388,19 +399,20 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "eIdUzp2p.js",
+    "file": "DqFpWNpS.js",
     "name": "search",
     "src": "pages/mail/search.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_Dz7uCEqc.js",
-      "_DgoQAQea.js",
+      "_BUHg4EPY.js",
+      "_J0iziCMC.js",
       "../node_modules/nuxt/dist/app/entry.js",
       "_BEbbDus6.js",
       "_DvQywSiu.js",
       "_D7iuyzUd.js",
       "_D5YgajcN.js",
       "_Bk382tBs.js",
+      "_N1dtEK_9.js",
       "_BEGjZn11.js"
     ]
   },
@@ -409,7 +421,7 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "CvvhmfzJ.js",
+    "file": "6oL70-OS.js",
     "name": "profile",
     "src": "pages/profile.vue",
     "isDynamicEntry": true,
@@ -418,6 +430,7 @@ const client_manifest = {
       "_kL20DjAr.js",
       "_D5YgajcN.js",
       "_Bk382tBs.js",
+      "_N1dtEK_9.js",
       "_C5iBCysh.js",
       "_D7iuyzUd.js",
       "_Cq47h0Ue.js"

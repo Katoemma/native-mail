@@ -25,8 +25,11 @@ import '../../../_/attachment.mjs';
 
 const _id__get = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id");
-  return withJmap(event, async ({ client, jmapSession }) => {
-    const email = await getEmailFull(client, jmapSession.accountId, id);
+  return withJmap(event, async ({ client, jmapSession, accessToken }) => {
+    const email = await getEmailFull(client, jmapSession.accountId, id, {
+      accessToken,
+      jmapSession
+    });
     return { email };
   });
 });

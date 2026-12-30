@@ -1,4 +1,4 @@
-import { b as buildClientDownloadUrl } from './attachment.mjs';
+import { b as buildClientDownloadUrl, d as downloadAttachment } from './attachment.mjs';
 
 const LIST_PROPERTIES = [
   "id",
@@ -40,35 +40,115 @@ function normaliseList(raw) {
     isStarred: "$flagged" in ((_n = raw.keywords) != null ? _n : {})
   };
 }
-function normaliseFull(raw) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+function collectBodyLeaves(part, out) {
+  var _a, _b;
+  if (!part) return;
+  const type = ((_a = part.type) != null ? _a : "").toLowerCase();
+  if ((_b = part.subParts) == null ? void 0 : _b.length) {
+    for (const sub of part.subParts) collectBodyLeaves(sub, out);
+    if (type.startsWith("multipart/") || type.startsWith("message/")) return;
+  }
+  if (!type && !part.partId && !part.blobId) return;
+  out.push({
+    type,
+    partId: part.partId,
+    blobId: part.blobId,
+    cid: part.cid,
+    name: part.name,
+    disposition: part.disposition,
+    charset: part.charset,
+    size: part.size
+  });
+}
+function normalizeCid(cid) {
+  return cid.replace(/^<|>$/g, "").trim().toLowerCase();
+}
+async function resolveLeafValue(leaf, ctx) {
+  var _a, _b, _c, _d;
+  if (!leaf.partId) return null;
+  const entry = ctx.bodyValues[leaf.partId];
+  if (!(entry == null ? void 0 : entry.value)) return null;
+  const completeWithoutBlob = !entry.isTruncated || entry.value.length >= ((_a = leaf.size) != null ? _a : Number.POSITIVE_INFINITY);
+  if (completeWithoutBlob) return entry.value;
+  if (!leaf.blobId || !ctx.accessToken || !ctx.jmapSession) return entry.value;
+  if (((_b = leaf.size) != null ? _b : 0) > 10 * 1024 * 1024) return entry.value;
+  try {
+    const { data } = await downloadAttachment(
+      ctx.accessToken,
+      ctx.jmapSession,
+      leaf.blobId,
+      (_c = leaf.name) != null ? _c : "body"
+    );
+    const charset = ((_d = leaf.charset) != null ? _d : "").toLowerCase();
+    const decodable = ["utf-8", "utf8", "us-ascii", "ascii", "iso-8859-1", "latin1"];
+    return data.toString(decodable.includes(charset) ? charset : "utf-8");
+  } catch {
+    return entry.value;
+  }
+}
+function rewriteCidImages(html, cidMap) {
+  return html.replace(
+    /(src|background)\s*=\s*["']cid:([^"']+)["']/gi,
+    (match, attr, cid) => {
+      const url = cidMap.get(normalizeCid(cid));
+      return url ? `${attr}="${url}"` : match;
+    }
+  );
+}
+async function pickBestLeafValue(candidates, ctx) {
+  if (!candidates.length) return null;
+  const values = await Promise.all(candidates.map((l) => resolveLeafValue(l, ctx)));
+  const present = values.filter((v) => !!v && v.trim().length > 0);
+  if (!present.length) return null;
+  return present.reduce((a, b) => b.length > a.length ? b : a);
+}
+async function normaliseFull(raw, opts) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   const base = normaliseList(raw);
-  let textBody = null;
+  const leaves = [];
+  collectBodyLeaves(raw.bodyStructure, leaves);
+  if (!leaves.length) {
+    for (const part of [...(_a = raw.textBody) != null ? _a : [], ...(_b = raw.htmlBody) != null ? _b : []]) {
+      collectBodyLeaves(part, leaves);
+    }
+  }
+  const bodyCtx = {
+    bodyValues: (_c = raw.bodyValues) != null ? _c : {},
+    accessToken: opts == null ? void 0 : opts.accessToken,
+    jmapSession: opts == null ? void 0 : opts.jmapSession
+  };
+  const bodyLeaves = leaves.filter((l) => !l.disposition || l.disposition === "inline");
   let htmlBody = null;
-  const bodyValues = (_a = raw.bodyValues) != null ? _a : {};
-  const textPartId = (_c = (_b = raw.textBody) == null ? void 0 : _b[0]) == null ? void 0 : _c.partId;
-  const htmlPartId = (_e = (_d = raw.htmlBody) == null ? void 0 : _d[0]) == null ? void 0 : _e.partId;
-  if (textPartId && ((_f = bodyValues[textPartId]) == null ? void 0 : _f.value)) {
-    textBody = bodyValues[textPartId].value;
-  }
-  if (htmlPartId && ((_g = bodyValues[htmlPartId]) == null ? void 0 : _g.value)) {
-    htmlBody = bodyValues[htmlPartId].value;
-  }
-  if (!textBody || !htmlBody) {
-    for (const part of [...(_h = raw.textBody) != null ? _h : [], ...(_i = raw.htmlBody) != null ? _i : []]) {
-      const val = part.partId ? bodyValues[part.partId] : null;
+  let textBody = null;
+  let markdownBody = null;
+  [htmlBody, textBody, markdownBody] = await Promise.all([
+    pickBestLeafValue(bodyLeaves.filter((l) => l.type === "text/html"), bodyCtx),
+    pickBestLeafValue(bodyLeaves.filter((l) => l.type === "text/plain"), bodyCtx),
+    pickBestLeafValue(
+      bodyLeaves.filter((l) => l.type === "text/markdown" || l.type === "text/x-markdown"),
+      bodyCtx
+    )
+  ]);
+  if (!textBody && !htmlBody && !markdownBody) {
+    for (const val of Object.values((_d = raw.bodyValues) != null ? _d : {})) {
       if (val == null ? void 0 : val.value) {
-        if (!htmlBody && part.type === "text/html") htmlBody = val.value;
-        if (!textBody && part.type === "text/plain") textBody = val.value;
+        if (!textBody) textBody = val.value;
+        if (!htmlBody && /<\/?[a-z][\s\S]*>/i.test(val.value)) htmlBody = val.value;
       }
     }
   }
-  if (!textBody && !htmlBody) {
-    for (const [, val] of Object.entries(bodyValues)) {
-      if ((val == null ? void 0 : val.value) && !textBody) textBody = val.value;
+  let renderedHtml = htmlBody;
+  if (renderedHtml) {
+    const cidMap = /* @__PURE__ */ new Map();
+    for (const leaf of leaves) {
+      if (leaf.cid && leaf.blobId && leaf.type.startsWith("image/")) {
+        const url = buildClientDownloadUrl(leaf.blobId, (_e = leaf.name) != null ? _e : "inline-image");
+        cidMap.set(normalizeCid(leaf.cid), `${url}&inline=1`);
+      }
     }
+    if (cidMap.size) renderedHtml = rewriteCidImages(renderedHtml, cidMap);
   }
-  const attachments = ((_j = raw.attachments) != null ? _j : []).filter((p) => p.blobId && p.disposition !== "inline").map((p) => {
+  const attachments = ((_f = raw.attachments) != null ? _f : []).filter((p) => p.blobId && p.disposition !== "inline").map((p) => {
     var _a2, _b2, _c2, _d2;
     return {
       blobId: p.blobId,
@@ -79,18 +159,19 @@ function normaliseFull(raw) {
     };
   });
   const headers = {};
-  for (const h of (_k = raw.headers) != null ? _k : []) {
+  for (const h of (_g = raw.headers) != null ? _g : []) {
     headers[h.name.toLowerCase()] = h.value.trim();
   }
   return {
     ...base,
-    htmlBody,
+    htmlBody: renderedHtml,
     textBody,
+    markdownBody,
     attachments,
     headers,
-    inReplyTo: (_l = headers["in-reply-to"]) != null ? _l : null,
-    messageId: (_m = headers["message-id"]) != null ? _m : null,
-    references: (_n = headers["references"]) != null ? _n : null
+    inReplyTo: (_h = headers["in-reply-to"]) != null ? _h : null,
+    messageId: (_i = headers["message-id"]) != null ? _i : null,
+    references: (_j = headers["references"]) != null ? _j : null
   };
 }
 async function queryEmails(client, accountId, filter, position = 0, limit = 20) {
@@ -131,8 +212,8 @@ async function getEmailList(client, accountId, ids) {
     state: (_b = args.state) != null ? _b : ""
   };
 }
-async function getEmailFull(client, accountId, id) {
-  var _a, _b, _c, _d, _e;
+async function getEmailFull(client, accountId, id, opts) {
+  var _a;
   const response = await client.request([
     [
       "Email/get",
@@ -150,7 +231,7 @@ async function getEmailFull(client, accountId, id) {
         ],
         fetchTextBodyValues: true,
         fetchHTMLBodyValues: true,
-        maxBodyValueBytes: 256 * 1024
+        maxBodyValueBytes: 1024 * 1024
       },
       "email-full"
     ]
@@ -158,12 +239,7 @@ async function getEmailFull(client, accountId, id) {
   const args = client.getResponse(response, "email-full");
   const raw = (_a = args.list) == null ? void 0 : _a[0];
   if (!raw) throw new Error(`Email ${id} not found`);
-  console.log("[getEmailFull] raw.textBody:", JSON.stringify(raw.textBody));
-  console.log("[getEmailFull] raw.htmlBody:", JSON.stringify(raw.htmlBody));
-  console.log("[getEmailFull] raw.bodyStructure type:", (_b = raw.bodyStructure) == null ? void 0 : _b.type);
-  console.log("[getEmailFull] raw.bodyValues keys:", Object.keys((_c = raw.bodyValues) != null ? _c : {}));
-  console.log("[getEmailFull] raw.attachments count:", (_e = (_d = raw.attachments) == null ? void 0 : _d.length) != null ? _e : 0);
-  return normaliseFull(raw);
+  return normaliseFull(raw, opts);
 }
 async function setEmailKeyword(client, accountId, id, keyword, value) {
   await client.request([
