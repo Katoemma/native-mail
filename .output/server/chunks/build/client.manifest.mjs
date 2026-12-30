@@ -48,7 +48,7 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "BzzNLtq-.js",
+    "file": "B5i9xdKj.js",
     "name": "entry",
     "src": "../node_modules/nuxt/dist/app/entry.js",
     "isEntry": true,
@@ -322,7 +322,7 @@ const client_manifest = {
     "module": true,
     "prefetch": true,
     "preload": true,
-    "file": "Bjw-f1sR.js",
+    "file": "BjFY3YrI.js",
     "name": "login",
     "src": "pages/login.vue",
     "isDynamicEntry": true,
@@ -334,11 +334,11 @@ const client_manifest = {
       "_Bk382tBs.js"
     ],
     "css": [
-      "login.Cd_ixrHo.css"
+      "login.BVPWcLUV.css"
     ]
   },
-  "login.Cd_ixrHo.css": {
-    "file": "login.Cd_ixrHo.css",
+  "login.BVPWcLUV.css": {
+    "file": "login.BVPWcLUV.css",
     "resourceType": "style",
     "prefetch": true,
     "preload": true
