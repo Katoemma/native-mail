@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 definePageMeta({ layout: false })
 
 useHead({
-  title: "Login - Native Mail",
+  title: "Login . Native Mail",
   link: [
     {
       rel: 'stylesheet',
